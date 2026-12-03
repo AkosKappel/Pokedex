@@ -62,12 +62,10 @@
         <div v-else class="result">
           <p class="verdict">
             <template v-if="won"
-              >Correct, it's <span :lang="lang">{{ speciesName(current) }}</span
-              >!</template
+              >Correct, it's <span :lang="lang">{{ speciesName(current) }}</span>!</template
             >
             <template v-else
-              >It's <span :lang="lang">{{ speciesName(current) }}</span
-              >.</template
+              >It's <span :lang="lang">{{ speciesName(current) }}</span>.</template
             >
           </p>
           <div class="result-actions">

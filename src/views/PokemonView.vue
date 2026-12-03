@@ -117,8 +117,7 @@
               <span v-for="(entry, index) in pokemon.abilities" :key="entry.ability.name">
                 <RouterLink :to="{ name: 'ability', params: { id: idFromUrl(entry.ability.url) } }" :lang="lang">{{
                   abilityName({ id: idFromUrl(entry.ability.url), name: titleCase(entry.ability.name) })
-                }}</RouterLink
-                ><template v-if="entry.is_hidden"> (hidden)</template
+                }}</RouterLink><template v-if="entry.is_hidden"> (hidden)</template
                 ><template v-if="index < pokemon.abilities.length - 1">, </template>
               </span>
             </dd>
