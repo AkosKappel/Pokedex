@@ -146,9 +146,12 @@
         <TypeMatchups :types="species.types" />
       </section>
 
-      <section v-if="stages" aria-labelledby="evolution-heading" class="wide">
+      <section v-if="stages !== null" aria-labelledby="evolution-heading" class="wide">
         <h2 id="evolution-heading">Evolution</h2>
-        <EvolutionChain :stages="stages" :current-id="id" :name="speciesName(species)" />
+        <EvolutionChain v-if="stages" :stages="stages" :current-id="id" :name="speciesName(species)" />
+        <div v-else class="skeleton-row" aria-hidden="true">
+          <SkeletonBlock v-for="n in 3" :key="n" width="8.5rem" height="9.5rem" radius="var(--radius-m)" />
+        </div>
       </section>
 
       <section v-if="pokemon.moves.length" aria-labelledby="moves-heading" class="wide">
@@ -214,7 +217,7 @@ const next = computed(() => findById(props.id + 1));
 
 const pokemon = shallowRef<Pokemon>();
 const details = shallowRef<PokemonSpecies>();
-const stages = shallowRef<Evolution[][]>();
+const stages = shallowRef<Evolution[][] | null>();
 const error = ref(false);
 const shiny = ref(false);
 const notice = ref('');
@@ -246,16 +249,19 @@ const toggleCry = () => {
 const load = async () => {
   const id = props.id;
   error.value = false;
-  try {
-    const [loadedPokemon, loadedSpecies] = await Promise.all([getPokemon(id), getSpecies(id)]);
-    const chain = loadedSpecies.evolution_chain && (await getEvolutionChain(loadedSpecies.evolution_chain.url));
-    if (id !== props.id) return;
-    pokemon.value = loadedPokemon;
-    details.value = loadedSpecies;
-    stages.value = chain ? evolutionStages(chain.chain) : [];
-  } catch {
-    if (id === props.id) error.value = true;
+  const loaded = await Promise.all([getPokemon(id), getSpecies(id)]).catch(() => undefined);
+  if (id !== props.id) return;
+  if (!loaded) {
+    error.value = true;
+    return;
   }
+  [pokemon.value, details.value] = loaded;
+
+  // The evolution chain is a third request: the rest of the page does not wait for it, and if it
+  // fails (null) only the evolution section is left out.
+  const url = loaded[1].evolution_chain?.url;
+  const chain = url ? await getEvolutionChain(url).catch(() => null) : undefined;
+  if (id === props.id) stages.value = chain === undefined ? [] : chain && evolutionStages(chain.chain);
 };
 
 watch(
