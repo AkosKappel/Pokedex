@@ -2,6 +2,7 @@
 // with its own title, description, canonical URL and social preview tags, so GitHub Pages answers
 // deep links with 200 instead of the 404 fallback, and link previews show the right Pokémon.
 // Also writes 404.html (the SPA fallback for anything else), sitemap.xml and robots.txt.
+// Keep titles and descriptions in step with the route meta in src/router.ts, which the app sets after loading.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const SITE = 'https://pokedex.akoskappel.dev/';
@@ -65,12 +66,12 @@ const pages = [
   {
     path: 'moves/',
     title: 'Moves · Pokédex',
-    description: `All ${moves.length} moves Pokémon can learn, with type, category, power, accuracy and PP.`,
+    description: 'Every move Pokémon can learn, with type, category, power, accuracy and PP.',
   },
   {
     path: 'abilities/',
     title: 'Abilities · Pokédex',
-    description: `All ${abilities.length} Pokémon abilities, what they do and which Pokémon have them.`,
+    description: 'Every Pokémon ability, what it does and which Pokémon have it.',
   },
   {
     path: 'items/',

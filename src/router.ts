@@ -1,12 +1,18 @@
 import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vue-router';
 import HomeView from '@/views/HomeView.vue';
-import { findById, formatNumber } from '@/lib/pokedex';
+import { findById, formatNumber, LAST_ID, type Species } from '@/lib/pokedex';
+import { titleCase } from '@/lib/format';
 import { loadMoves } from '@/lib/moves';
 import { loadAbilities } from '@/lib/abilities';
 
 const SITE = 'Pokédex';
-const DEFAULT_DESCRIPTION =
-  'Browse all 1025 Pokémon: search by name or number, filter by type and region, and see stats, evolutions and type matchups.';
+// Keep titles and descriptions in step with scripts/prerender.js, which writes them into the static pages.
+const DEFAULT_DESCRIPTION = `Browse all ${LAST_ID} Pokémon: search by name or number, filter by type and region, and see stats, evolutions and type matchups.`;
+
+const describeSpecies = ({ name, types }: Species) => {
+  const typeNames = types.map(titleCase).join(' and ');
+  return `${name} is ${/^[AEIOU]/.test(typeNames) ? 'an' : 'a'} ${typeNames} type Pokémon. See its base stats, abilities, evolutions, weaknesses and artwork.`;
+};
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -31,7 +37,7 @@ const router = createRouter({
       path: '/pokemon',
       name: 'browse',
       component: () => import('@/views/BrowseView.vue'),
-      meta: { title: 'Browse Pokémon' },
+      meta: { title: 'Browse Pokémon', description: `All ${LAST_ID} Pokémon, filtered by type and region.` },
     },
     {
       path: '/pokemon/:id(\\d+)',
@@ -43,8 +49,7 @@ const router = createRouter({
       },
       meta: {
         title: route => `${speciesOf(route)?.name} ${formatNumber(Number(route.params.id))}`,
-        description: route =>
-          `${speciesOf(route)?.name}: stats, abilities, evolutions, weaknesses and artwork in the Pokédex.`,
+        description: route => describeSpecies(speciesOf(route)!),
       },
     },
     {
@@ -105,7 +110,7 @@ const router = createRouter({
       path: '/favorites',
       name: 'favorites',
       component: () => import('@/views/FavoritesView.vue'),
-      meta: { title: 'Favorites' },
+      meta: { title: 'Favorites', description: 'Your favorite Pokémon, saved in this browser.' },
     },
     {
       path: '/compare',
