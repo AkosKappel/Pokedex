@@ -1,4 +1,4 @@
-import { computed, watchEffect, type Ref } from 'vue';
+import { computed, watchPostEffect, type Ref } from 'vue';
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
 
 /**
@@ -18,7 +18,8 @@ export const useListQuery = (pageCount: Ref<number>) => {
   const page = computed(() => Math.min(requestedPage.value, pageCount.value));
 
   // Out-of-range pages (an old link, or fewer results after a data update) show the last page.
-  watchEffect(() => {
+  // After render, because the page count usually depends on results the view declares later.
+  watchPostEffect(() => {
     if (route.query.page && String(page.value) !== route.query.page) {
       router.replace({ query: { ...route.query, page: page.value === 1 ? undefined : String(page.value) } });
     }
