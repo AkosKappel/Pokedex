@@ -42,8 +42,13 @@ const stored = (): Language => {
 const language = ref<Language>('en');
 const translations = shallowRef<Translations>(EMPTY);
 
+let requested: Language = 'en';
+
 const setLanguage = async (next: Language) => {
+  requested = next;
   const loaded = next === 'en' ? EMPTY : await files[`../data/names/${next}.json`]();
+  // A quicker later choice wins over a slow earlier one.
+  if (requested !== next) return;
   language.value = next;
   translations.value = loaded;
   try {
@@ -53,7 +58,8 @@ const setLanguage = async (next: Language) => {
   }
 };
 
-if (typeof window !== 'undefined' && stored() !== 'en') setLanguage(stored());
+// If the names file does not load (offline on a first visit), names stay English.
+if (typeof window !== 'undefined' && stored() !== 'en') setLanguage(stored()).catch(() => {});
 
 /**
  * Picks the entry in the chosen language from a PokéAPI list of texts (flavour text, genus, names),

@@ -18,22 +18,35 @@
         <input type="radio" name="language" :value="code" :checked="code === language" @change="choose(code)" />
         <span :lang="code">{{ info.label }}</span>
       </label>
-      <p class="hint">The rest of the site stays in English.</p>
+      <p class="hint" role="status">
+        {{
+          failed
+            ? 'These names did not load. Check your connection and try again.'
+            : 'The rest of the site stays in English.'
+        }}
+      </p>
     </fieldset>
   </HeaderPopover>
 </template>
 
 <script setup lang="ts">
-import { useTemplateRef } from 'vue';
+import { ref, useTemplateRef } from 'vue';
 import HeaderPopover from './HeaderPopover.vue';
 import { LANGUAGES, useLanguage, type Language } from '@/lib/language';
 
 const { language, setLanguage } = useLanguage();
 const popover = useTemplateRef('popover');
 
+const failed = ref(false);
+
 const choose = async (code: Language) => {
-  await setLanguage(code);
-  popover.value?.close();
+  failed.value = false;
+  try {
+    await setLanguage(code);
+    popover.value?.close();
+  } catch {
+    failed.value = true;
+  }
 };
 </script>
 
