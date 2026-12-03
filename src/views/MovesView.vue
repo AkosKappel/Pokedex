@@ -77,8 +77,10 @@ const { param, page, update } = useListQuery(totalPages);
 
 const query = computed(() => param('q'));
 const type = computed(() => (isTypeName(param('type')) ? param('type') : undefined) as Move['type'] | undefined);
-const category = computed(() => (param('category') in CATEGORIES ? (param('category') as Category) : undefined));
-const sort = computed(() => (param('sort') in MOVE_SORTS ? (param('sort') as MoveSort) : 'name'));
+const category = computed(() =>
+  Object.hasOwn(CATEGORIES, param('category')) ? (param('category') as Category) : undefined,
+);
+const sort = computed(() => (Object.hasOwn(MOVE_SORTS, param('sort')) ? (param('sort') as MoveSort) : 'name'));
 
 const results = computed(
   () =>

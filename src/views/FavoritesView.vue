@@ -158,7 +158,7 @@ const favorites = computed(() => toSpecies(addedOrder.value));
 const query = computed(() => param('q'));
 const type = computed(() => (isTypeName(param('type')) ? (param('type') as TypeName) : undefined));
 const sort = computed<FavoriteSort>(() =>
-  param('sort') in FAVORITE_SORTS ? (param('sort') as FavoriteSort) : 'number',
+  Object.hasOwn(FAVORITE_SORTS, param('sort')) ? (param('sort') as FavoriteSort) : 'number',
 );
 
 const visible = computed(() => {

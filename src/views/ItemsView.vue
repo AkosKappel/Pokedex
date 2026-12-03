@@ -110,7 +110,7 @@ const totalPages = computed(() => pageCount(results.value?.length ?? 0, PAGE_SIZ
 const { param, page, update } = useListQuery(totalPages);
 
 const query = computed(() => param('q'));
-const pocket = computed(() => (param('pocket') in POCKETS ? (param('pocket') as Pocket) : undefined));
+const pocket = computed(() => (Object.hasOwn(POCKETS, param('pocket')) ? (param('pocket') as Pocket) : undefined));
 
 const results = computed(
   () =>

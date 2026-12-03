@@ -82,7 +82,9 @@ const generation = computed(() => {
   const value = Number(route.query.gen);
   return value >= 1 && value <= REGIONS.length ? value : undefined;
 });
-const sort = computed<Sort>(() => (text(route.query.sort) in SORTS ? (text(route.query.sort) as Sort) : 'number'));
+const sort = computed<Sort>(() =>
+  Object.hasOwn(SORTS, text(route.query.sort)) ? (text(route.query.sort) as Sort) : 'number',
+);
 
 const results = computed(() =>
   filterPokedex({

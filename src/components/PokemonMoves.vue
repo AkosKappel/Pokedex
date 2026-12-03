@@ -50,7 +50,9 @@ const latestGroup = computed(() => {
   const groups = (levelUpOnly: boolean) =>
     props.moves.flatMap(entry =>
       entry.version_group_details
-        .filter(d => (levelUpOnly ? d.move_learn_method.name === 'level-up' : d.move_learn_method.name in METHODS))
+        .filter(d =>
+          levelUpOnly ? d.move_learn_method.name === 'level-up' : Object.hasOwn(METHODS, d.move_learn_method.name),
+        )
         .map(d => d.version_group.name),
     );
   const candidates = groups(true).length ? groups(true) : groups(false);
@@ -90,7 +92,7 @@ const gameName = computed(() => GAME_NAMES[latestGroup.value] ?? titleCase(lates
 const learned = computed(() =>
   props.moves.flatMap(entry =>
     entry.version_group_details
-      .filter(d => d.version_group.name === latestGroup.value && d.move_learn_method.name in METHODS)
+      .filter(d => d.version_group.name === latestGroup.value && Object.hasOwn(METHODS, d.move_learn_method.name))
       .map(d => ({
         id: idFromUrl(entry.move.url),
         method: d.move_learn_method.name as Method,

@@ -15,7 +15,8 @@ export const LANGUAGES = {
 } as const;
 export type Language = keyof typeof LANGUAGES;
 
-export const isLanguage = (value: unknown): value is Language => typeof value === 'string' && value in LANGUAGES;
+export const isLanguage = (value: unknown): value is Language =>
+  typeof value === 'string' && Object.hasOwn(LANGUAGES, value);
 
 export interface Translations {
   pokemon: Record<number, string>;
