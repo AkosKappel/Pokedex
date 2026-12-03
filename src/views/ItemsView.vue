@@ -43,6 +43,9 @@
       <StatusMessage v-else title="No items match">Try another name or pocket.</StatusMessage>
       <PaginationNav :page="page" :total="totalPages" />
     </template>
+    <StatusMessage v-else-if="failed" title="The items did not load" :retry="reload">
+      Check your connection and try again.
+    </StatusMessage>
     <div v-else class="skeleton-list items-skeleton" aria-busy="true">
       <SkeletonBlock v-for="n in 24" :key="n" height="3rem" radius="var(--radius-m)" />
     </div>
@@ -86,24 +89,24 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, useTemplateRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import FilterSearch from '@/components/FilterSearch.vue';
 import ItemSprite from '@/components/ItemSprite.vue';
 import PaginationNav from '@/components/PaginationNav.vue';
 import StatusMessage from '@/components/StatusMessage.vue';
 import SkeletonBlock from '@/components/SkeletonBlock.vue';
-import { filterItems, loadItems, POCKETS, type Item, type Pocket } from '@/lib/items';
+import { filterItems, loadItems, POCKETS, type Pocket } from '@/lib/items';
 import { pageCount, paginate } from '@/lib/pokedex';
 import { titleCase } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
 import { useListQuery } from '@/lib/useListQuery';
+import { useDataChunk } from '@/lib/useDataChunk';
 
 const PAGE_SIZE = 60;
 const route = useRoute();
 const router = useRouter();
-const items = shallowRef<Item[]>();
-onMounted(async () => (items.value = await loadItems()));
+const { data: items, failed, reload } = useDataChunk(loadItems);
 
 const { translations, itemName, lang } = useLanguage();
 const totalPages = computed(() => pageCount(results.value?.length ?? 0, PAGE_SIZE));

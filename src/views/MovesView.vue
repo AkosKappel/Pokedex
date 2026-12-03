@@ -47,6 +47,9 @@
       <StatusMessage v-else title="No moves match">Try another name or fewer filters.</StatusMessage>
       <PaginationNav :page="page" :total="totalPages" />
     </template>
+    <StatusMessage v-else-if="failed" title="The moves did not load" :retry="reload">
+      Check your connection and try again.
+    </StatusMessage>
     <div v-else class="skeleton-list" aria-busy="true">
       <SkeletonBlock v-for="n in 12" :key="n" height="2.6rem" radius="var(--radius-m)" />
     </div>
@@ -54,7 +57,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, shallowRef } from 'vue';
+import { computed } from 'vue';
 import FilterSearch from '@/components/FilterSearch.vue';
 import MoveTable from '@/components/MoveTable.vue';
 import PaginationNav from '@/components/PaginationNav.vue';
@@ -66,10 +69,10 @@ import { isTypeName, TYPES } from '@/lib/types';
 import { titleCase } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
 import { useListQuery } from '@/lib/useListQuery';
+import { useDataChunk } from '@/lib/useDataChunk';
 
 const PAGE_SIZE = 50;
-const moves = shallowRef<Move[]>();
-onMounted(async () => (moves.value = await loadMoves()));
+const { data: moves, failed, reload } = useDataChunk(loadMoves);
 
 const { translations } = useLanguage();
 const totalPages = computed(() => pageCount(results.value?.length ?? 0, PAGE_SIZE));

@@ -37,6 +37,9 @@
       <StatusMessage v-else title="No abilities match">Try another word or region.</StatusMessage>
       <PaginationNav :page="page" :total="totalPages" />
     </template>
+    <StatusMessage v-else-if="failed" title="The abilities did not load" :retry="reload">
+      Check your connection and try again.
+    </StatusMessage>
     <div v-else class="skeleton-list abilities-skeleton" aria-busy="true">
       <SkeletonBlock v-for="n in 10" :key="n" height="4.6rem" radius="var(--radius-m)" />
     </div>
@@ -44,19 +47,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, shallowRef } from 'vue';
+import { computed } from 'vue';
 import FilterSearch from '@/components/FilterSearch.vue';
 import PaginationNav from '@/components/PaginationNav.vue';
 import StatusMessage from '@/components/StatusMessage.vue';
 import SkeletonBlock from '@/components/SkeletonBlock.vue';
-import { filterAbilities, loadAbilities, type Ability } from '@/lib/abilities';
+import { filterAbilities, loadAbilities } from '@/lib/abilities';
 import { pageCount, paginate, REGIONS } from '@/lib/pokedex';
 import { useLanguage } from '@/lib/language';
 import { useListQuery } from '@/lib/useListQuery';
+import { useDataChunk } from '@/lib/useDataChunk';
 
 const PAGE_SIZE = 40;
-const abilities = shallowRef<Ability[]>();
-onMounted(async () => (abilities.value = await loadAbilities()));
+const { data: abilities, failed, reload } = useDataChunk(loadAbilities);
 
 const { translations, abilityName, lang } = useLanguage();
 const totalPages = computed(() => pageCount(results.value?.length ?? 0, PAGE_SIZE));

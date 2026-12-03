@@ -153,4 +153,11 @@ router.afterEach(to => {
     ?.setAttribute('content', resolve(to.meta.description, to) ?? DEFAULT_DESCRIPTION);
 });
 
+// A tab left open across a deploy asks for page or data chunks that no longer exist, and the
+// navigation fails. Loading the page from the server brings the new build. The first navigation is
+// left alone, so an offline first visit cannot reload in a loop.
+router.onError((_error, to, from) => {
+  if (from.matched.length) location.assign(router.resolve(to).href);
+});
+
 export default router;

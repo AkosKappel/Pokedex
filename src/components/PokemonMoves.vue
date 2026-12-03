@@ -10,7 +10,10 @@
       </fieldset>
       <p class="game">In Pokémon {{ gameName }}</p>
     </div>
-    <div v-if="!index" class="skeleton-table" aria-busy="true">
+    <StatusMessage v-if="failed" title="The move list did not load" :retry="reload">
+      Check your connection and try again.
+    </StatusMessage>
+    <div v-else-if="!index" class="skeleton-table" aria-busy="true">
       <p class="visually-hidden">Loading moves…</p>
       <SkeletonBlock v-for="n in 8" :key="n" height="2.1rem" />
     </div>
@@ -24,20 +27,25 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import MoveTable from './MoveTable.vue';
 import SkeletonBlock from './SkeletonBlock.vue';
+import StatusMessage from './StatusMessage.vue';
 import type { Pokemon } from '@/lib/api';
 import { loadMoves, type Move } from '@/lib/moves';
 import { idFromUrl, titleCase } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
+import { useDataChunk } from '@/lib/useDataChunk';
 import VERSION_GROUPS from '@/data/version-groups.json';
 
 const props = defineProps<{ moves: Pokemon['moves'] }>();
 const { moveName } = useLanguage();
 
-const index = shallowRef<Map<number, Move>>();
-onMounted(async () => (index.value = new Map((await loadMoves()).map(move => [move.id, move]))));
+const {
+  data: index,
+  failed,
+  reload,
+} = useDataChunk(async () => new Map((await loadMoves()).map(move => [move.id, move])));
 
 const METHODS = { 'level-up': 'Level up', machine: 'TM', egg: 'Egg', tutor: 'Tutor' } as const;
 type Method = keyof typeof METHODS;
