@@ -32,29 +32,7 @@
           </li>
         </ol>
 
-        <form v-if="team.length < TEAM_SIZE" class="add" @submit.prevent="add">
-          <label for="team-add">Add a Pokémon</label>
-          <div class="add-row">
-            <input
-              id="team-add"
-              v-model="query"
-              class="field"
-              type="text"
-              list="team-suggestions"
-              placeholder="Name or number"
-              autocomplete="off"
-              :aria-invalid="invalid"
-              aria-describedby="team-error"
-            />
-            <datalist id="team-suggestions">
-              <option v-for="species in suggestions" :key="species.id" :value="speciesName(species)" />
-            </datalist>
-            <button type="submit" class="button primary">Add</button>
-          </div>
-          <p id="team-error" class="error" role="status">
-            <template v-if="invalid">No Pokémon is called “{{ query }}”. Pick one from the suggestions.</template>
-          </p>
-        </form>
+        <SpeciesPicker v-if="team.length < TEAM_SIZE" @add="add" />
 
         <div v-if="team.length" class="team-actions">
           <button type="button" class="button" @click="share">Share team</button>
@@ -188,7 +166,8 @@ import { useRoute, useRouter } from 'vue-router';
 import PokemonArtwork from '@/components/PokemonArtwork.vue';
 import TypeBadge from '@/components/TypeBadge.vue';
 import StatusMessage from '@/components/StatusMessage.vue';
-import { filterPokedex, findById, findExact, REGIONS, type Species } from '@/lib/pokedex';
+import SpeciesPicker from '@/components/SpeciesPicker.vue';
+import { findById, REGIONS, type Species } from '@/lib/pokedex';
 import { coverage, defence, gaps, sharedWeaknesses, suggest, TEAM_SIZE } from '@/lib/team';
 import { titleCase } from '@/lib/format';
 import { readTeam, saveTeam } from '@/lib/teamStore';
@@ -196,7 +175,7 @@ import { useLanguage } from '@/lib/language';
 
 const route = useRoute();
 const router = useRouter();
-const { speciesName, translations, lang } = useLanguage();
+const { speciesName, lang } = useLanguage();
 
 const parse = (value: unknown) =>
   String(value ?? '')
@@ -217,23 +196,8 @@ const setIds = (next: number[]) => router.replace({ query: next.length ? { ids: 
 const remove = (index: number) => setIds(ids.value.filter((_, i) => i !== index));
 const clear = () => setIds([]);
 
-const query = ref('');
-const invalid = ref(false);
-const suggestions = computed(() =>
-  query.value.trim().length < 2
-    ? []
-    : filterPokedex({ query: query.value, localNames: translations.value.pokemon }).slice(0, 8),
-);
-watch(query, () => (invalid.value = false));
-
 // The same Pokémon may appear more than once, as in the games.
-const add = () => {
-  const species = findExact(query.value, translations.value.pokemon);
-  invalid.value = !species;
-  if (!species) return;
-  query.value = '';
-  setIds([...ids.value, species.id]);
-};
+const add = (species: Species) => setIds([...ids.value, species.id]);
 
 const rows = computed(() => defence(team.value));
 const weaknesses = computed(() => sharedWeaknesses(team.value));
@@ -325,31 +289,6 @@ const share = async () => {
   font-size: 0.85rem;
   text-decoration: underline;
   cursor: pointer;
-}
-
-.add {
-  display: grid;
-  gap: 0.4rem;
-}
-
-.add label {
-  font-weight: 500;
-}
-
-.add-row {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.add-row input {
-  flex: 1;
-  min-width: 0;
-}
-
-.error {
-  min-height: 1.5em;
-  color: var(--red);
-  font-size: 0.9rem;
 }
 
 .team-actions {

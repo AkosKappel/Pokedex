@@ -5,29 +5,7 @@
       <p class="lead">Put up to {{ MAX }} Pokémon side by side. The highest value in each row is marked.</p>
     </header>
 
-    <form v-if="ids.length < MAX" class="add" @submit.prevent="add">
-      <label for="compare-add">Add a Pokémon</label>
-      <div class="add-row">
-        <input
-          id="compare-add"
-          v-model="query"
-          class="field"
-          type="text"
-          list="compare-suggestions"
-          placeholder="Name or number"
-          autocomplete="off"
-          :aria-invalid="invalid"
-          aria-describedby="compare-error"
-        />
-        <datalist id="compare-suggestions">
-          <option v-for="species in suggestions" :key="species.id" :value="speciesName(species)" />
-        </datalist>
-        <button type="submit" class="button primary">Add</button>
-      </div>
-      <p id="compare-error" class="error" role="status">
-        <template v-if="invalid">No Pokémon is called “{{ query }}”. Pick one from the suggestions.</template>
-      </p>
-    </form>
+    <SpeciesPicker v-if="ids.length < MAX" class="picker" @add="add" />
 
     <StatusMessage v-if="!ids.length" title="Nothing to compare yet">
       Add a Pokémon above, or use Compare on any Pokémon page.
@@ -95,13 +73,14 @@ import { useRoute, useRouter } from 'vue-router';
 import PokemonArtwork from '@/components/PokemonArtwork.vue';
 import TypeBadge from '@/components/TypeBadge.vue';
 import StatusMessage from '@/components/StatusMessage.vue';
+import SpeciesPicker from '@/components/SpeciesPicker.vue';
 import SkeletonBlock from '@/components/SkeletonBlock.vue';
 import { getPokemon, type Pokemon } from '@/lib/api';
 import { MAX_STAT, STAT_LABELS } from '@/lib/format';
-import { filterPokedex, findById, findExact, formatNumber, type Species } from '@/lib/pokedex';
+import { findById, formatNumber, type Species } from '@/lib/pokedex';
 import { useLanguage } from '@/lib/language';
 
-const { speciesName, translations, lang } = useLanguage();
+const { speciesName, lang } = useLanguage();
 
 const MAX = 3;
 const route = useRoute();
@@ -123,23 +102,9 @@ const selected = computed(() => ids.value.map(id => findById(id) as Species));
 const setIds = (next: number[]) => router.replace({ query: next.length ? { ids: next.join(',') } : {} });
 const remove = (id: number) => setIds(ids.value.filter(other => other !== id));
 
-const query = ref('');
-const invalid = ref(false);
-const suggestions = computed(() =>
-  query.value.trim().length < 2
-    ? []
-    : filterPokedex({ query: query.value, localNames: translations.value.pokemon }).slice(0, 8),
-);
-
-const add = () => {
-  const species = findExact(query.value, translations.value.pokemon);
-  invalid.value = !species;
-  if (!species) return;
-  query.value = '';
+const add = (species: Species) => {
   if (!ids.value.includes(species.id)) setIds([...ids.value, species.id]);
 };
-
-watch(query, () => (invalid.value = false));
 
 const pokemon = shallowRef<Pokemon[]>();
 const error = ref(false);
@@ -170,31 +135,9 @@ const rows = computed(() => {
 </script>
 
 <style scoped>
-.add {
-  display: grid;
-  gap: 0.4rem;
+.picker {
   max-width: 32rem;
   margin-bottom: 1.5rem;
-}
-
-.add label {
-  font-weight: 500;
-}
-
-.add-row {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.add-row input {
-  flex: 1;
-  min-width: 0;
-}
-
-.error {
-  min-height: 1.5em;
-  color: var(--red);
-  font-size: 0.9rem;
 }
 
 .table-wrap {
