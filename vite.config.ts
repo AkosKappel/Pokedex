@@ -26,7 +26,6 @@ export default defineConfig({
       manifest: false,
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg}'],
-        // Prerendered Pokémon pages are only needed when visited.
         // Prerendered pages and the large data chunks (moves, items, other languages) are cached when first used.
         globIgnores: [
           'pokemon/**',

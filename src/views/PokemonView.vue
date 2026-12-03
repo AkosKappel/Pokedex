@@ -494,8 +494,7 @@ onUnmounted(() => {
   grid-column: 1 / -1;
 }
 
-.hint,
-.loading {
+.hint {
   color: var(--muted);
 }
 

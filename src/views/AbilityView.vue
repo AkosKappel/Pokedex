@@ -28,7 +28,7 @@
         <ul v-if="group.members.length" class="grid">
           <PokemonCard v-for="species in group.members" :key="species.id" :species="species" />
         </ul>
-        <p v-else class="loading">None.</p>
+        <p v-else class="none">None.</p>
       </section>
     </template>
   </article>
@@ -132,7 +132,7 @@ const groups = computed(() => [
 }
 
 .count,
-.loading {
+.none {
   color: var(--muted);
   font-weight: 400;
 }

@@ -187,8 +187,7 @@ const visible = computed(() => paginate(learners.value ?? [], page.value));
   margin-top: 2.5rem;
 }
 
-.count,
-.loading {
+.count {
   color: var(--muted);
   font-weight: 400;
 }
