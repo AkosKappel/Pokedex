@@ -1,5 +1,6 @@
 <template>
-  <HeaderPopover id="language-menu" ref="popover" :label="`Pokémon names: ${LANGUAGES[language].label}`">
+  <!-- The name starts with the visible code, so voice control users can say what they see. -->
+  <HeaderPopover id="language-menu" ref="popover" :label="`${code}, Pokémon names: ${LANGUAGES[language].label}`">
     <template #button>
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
         <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
@@ -10,7 +11,7 @@
           stroke-width="2"
         />
       </svg>
-      <span class="code">{{ language === 'en' ? 'EN' : language.slice(0, 2).toUpperCase() }}</span>
+      <span class="code">{{ code }}</span>
     </template>
     <fieldset>
       <legend>Pokémon names and descriptions</legend>
@@ -30,12 +31,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import HeaderPopover from './HeaderPopover.vue';
 import { LANGUAGES, useLanguage, type Language } from '@/lib/language';
 
 const { language, setLanguage } = useLanguage();
 const popover = useTemplateRef('popover');
+const code = computed(() => language.value.slice(0, 2).toUpperCase());
 
 const failed = ref(false);
 

@@ -33,7 +33,7 @@
         <RouterLink
           :to="{ name: 'favorites' }"
           class="icon-link"
-          :aria-label="favoriteCount ? `Favorites (${favoriteCount})` : 'Favorites'"
+          :aria-label="favoriteCount ? `Favorites, ${favoriteCount}` : 'Favorites'"
           title="Favorites"
         >
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">

@@ -3,7 +3,7 @@
     type="button"
     class="favorite"
     :aria-pressed="active"
-    :aria-label="active ? `Remove ${name} from favorites` : `Add ${name} to favorites`"
+    :aria-label="label ? undefined : active ? `Remove ${name} from favorites` : `Add ${name} to favorites`"
     :title="active ? 'Remove from favorites' : 'Add to favorites'"
     @click.prevent.stop="toggle(id)"
   >
@@ -23,6 +23,7 @@
 import { computed } from 'vue';
 import { useFavorites } from '@/lib/favorites';
 
+// With a visible label, that label is the accessible name, so voice control users can say what they see.
 const props = defineProps<{ id: number; name: string; label?: boolean }>();
 const { isFavorite, toggle } = useFavorites();
 const active = computed(() => isFavorite(props.id));
