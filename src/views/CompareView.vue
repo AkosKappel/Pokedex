@@ -152,7 +152,7 @@ const load = async () => {
     const loaded = await Promise.all(wanted.map(getPokemon));
     if (wanted === ids.value) pokemon.value = loaded;
   } catch {
-    error.value = true;
+    if (wanted === ids.value) error.value = true;
   }
 };
 

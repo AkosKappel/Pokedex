@@ -207,7 +207,8 @@ const parse = (value: unknown) =>
 
 // The URL is the source of truth, so a team can be shared; the last team is remembered for next time.
 const ids = computed(() => parse(route.query.ids));
-if (!route.query.ids && readTeam().length) router.replace({ query: { ids: readTeam().join(',') } });
+const saved = readTeam();
+if (!route.query.ids && saved.length) router.replace({ query: { ids: saved.join(',') } });
 watch(ids, saveTeam);
 
 const team = computed(() => ids.value.map(id => findById(id) as Species));
@@ -242,6 +243,7 @@ const generation = ref(0);
 const picks = computed(() => suggest(team.value, { generation: generation.value }));
 
 const notice = ref('');
+watch(ids, () => (notice.value = ''));
 const share = async () => {
   try {
     await navigator.clipboard.writeText(location.href);
