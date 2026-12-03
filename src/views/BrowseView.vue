@@ -38,7 +38,7 @@
         </label>
         <label>
           Sort by
-          <select class="field" :value="sort" @change="update({ sort: ($event.target as HTMLSelectElement).value })">
+          <select class="field" :value="sort" @change="setSort(($event.target as HTMLSelectElement).value)">
             <option v-for="(label, value) in SORTS" :key="value" :value="value">{{ label }}</option>
           </select>
         </label>
@@ -59,8 +59,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watchEffect } from 'vue';
-import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
+import { computed } from 'vue';
 import PokemonCard from '@/components/PokemonCard.vue';
 import PaginationNav from '@/components/PaginationNav.vue';
 import StatusMessage from '@/components/StatusMessage.vue';
@@ -68,23 +67,20 @@ import { filterPokedex, pageCount, paginate, REGIONS, SORTS, type Sort } from '@
 import { isTypeName, TYPES, type TypeName } from '@/lib/types';
 import { titleCase } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
+import { useListQuery } from '@/lib/useListQuery';
 
 const { translations } = useLanguage();
 
-const route = useRoute();
-const router = useRouter();
+const totalPages = computed(() => pageCount(results.value.length));
+const { param, page, update } = useListQuery(totalPages);
 
-const text = (value: unknown) => (typeof value === 'string' ? value : '');
-
-const query = computed(() => text(route.query.q).trim());
-const types = computed(() => text(route.query.type).split(',').filter(isTypeName).slice(0, 2));
+const query = computed(() => param('q').trim());
+const types = computed(() => param('type').split(',').filter(isTypeName).slice(0, 2));
 const generation = computed(() => {
-  const value = Number(route.query.gen);
+  const value = Number(param('gen'));
   return value >= 1 && value <= REGIONS.length ? value : undefined;
 });
-const sort = computed<Sort>(() =>
-  Object.hasOwn(SORTS, text(route.query.sort)) ? (text(route.query.sort) as Sort) : 'number',
-);
+const sort = computed<Sort>(() => (Object.hasOwn(SORTS, param('sort')) ? (param('sort') as Sort) : 'number'));
 
 const results = computed(() =>
   filterPokedex({
@@ -95,17 +91,7 @@ const results = computed(() =>
     localNames: translations.value.pokemon,
   }),
 );
-const totalPages = computed(() => pageCount(results.value.length));
-const requestedPage = computed(() => Math.max(1, Math.floor(Number(route.query.page)) || 1));
-const page = computed(() => Math.min(requestedPage.value, totalPages.value));
 const visible = computed(() => paginate(results.value, page.value));
-
-// Out-of-range pages (an old link, or fewer results after a data update) show the last page.
-watchEffect(() => {
-  if (route.query.page && String(page.value) !== route.query.page) {
-    router.replace({ query: { ...route.query, page: page.value === 1 ? undefined : String(page.value) } });
-  }
-});
 
 const hasFilters = computed(() =>
   Boolean(query.value || types.value.length || generation.value || sort.value !== 'number'),
@@ -121,11 +107,8 @@ const heading = computed(() => {
   return parts.filter(Boolean).join(' ');
 });
 
-const update = (changes: LocationQueryRaw) => {
-  const next: LocationQueryRaw = { ...route.query, ...changes, page: undefined };
-  for (const key of Object.keys(next)) if (!next[key] || next[key] === 'number') delete next[key];
-  router.replace({ query: next });
-};
+// Number order is the default, so it stays out of the URL.
+const setSort = (value: string) => update({ sort: value === 'number' ? '' : value });
 
 const toggleType = (type: TypeName) => {
   const current = types.value;
