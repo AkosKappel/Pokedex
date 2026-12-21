@@ -9,17 +9,17 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Let a running deployment finish, but skip superseded queued runs.
+# A new push to a pull request cancels its older run. On main a running deployment finishes,
+# and superseded queued runs are skipped.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -33,13 +33,15 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      - if: ${{ github.event_name != 'pull_request' }}
-        uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: ./dist
 
+  # e2e and Lighthouse test the exact build that deploy publishes.
   e2e:
+    needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -48,7 +50,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+      - run: mkdir -p dist && tar -xf artifact.tar -C dist
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - if: ${{ failure() }}
@@ -61,7 +66,9 @@ jobs:
   # accessibility, best practices and SEO 100. The pages are split into two shards that
   # override the URL list in lighthouserc.json.
   lighthouse:
+    needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -78,7 +85,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+      - run: mkdir -p dist && tar -xf artifact.tar -C dist
       - name: pnpm lighthouse
         run: |
           # The query strings contain `?`, which must not be expanded as a glob.
@@ -96,6 +106,10 @@ jobs:
     if: ${{ github.event_name != 'pull_request' }}
     needs: [build, e2e, lighthouse]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
