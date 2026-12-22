@@ -70,7 +70,7 @@ const query = computed(() => param('q'));
 // Abilities were introduced in generation 3 (Hoenn).
 const generation = computed(() => {
   const value = Number(param('gen'));
-  return value >= 3 && value <= REGIONS.length ? value : undefined;
+  return Number.isInteger(value) && value >= 3 && value <= REGIONS.length ? value : undefined;
 });
 
 const results = computed(

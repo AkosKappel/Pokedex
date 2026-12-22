@@ -97,7 +97,7 @@ const query = computed(() => param('q').trim());
 const types = computed(() => param('type').split(',').filter(isTypeName).slice(0, 2));
 const generation = computed(() => {
   const value = Number(param('gen'));
-  return value >= 1 && value <= REGIONS.length ? value : undefined;
+  return Number.isInteger(value) && value >= 1 && value <= REGIONS.length ? value : undefined;
 });
 const sort = computed<Sort>(() => (Object.hasOwn(SORTS, param('sort')) ? (param('sort') as Sort) : 'number'));
 const sortedStat = computed(() => (sort.value === 'number' || sort.value === 'name' ? undefined : sort.value));
