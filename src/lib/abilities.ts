@@ -7,6 +7,10 @@ export interface Ability {
   description: string;
 }
 
+/** Ability ids per species, in national number order. */
+export const loadSpeciesAbilities = () =>
+  import('@/data/species-abilities.json').then(module => module.default as number[][]);
+
 export const loadAbilities = () => import('@/data/abilities.json').then(module => module.default as Ability[]);
 
 export const filterAbilities = (

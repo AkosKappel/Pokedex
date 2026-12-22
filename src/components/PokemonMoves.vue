@@ -33,10 +33,10 @@ import SkeletonBlock from './SkeletonBlock.vue';
 import StatusMessage from './StatusMessage.vue';
 import type { Pokemon } from '@/lib/api';
 import { loadMoves, type Move } from '@/lib/moves';
-import { idFromUrl, titleCase } from '@/lib/format';
+import { LEARN_METHODS, latestLearnset, type LearnMethod } from '@/lib/learnset';
+import { titleCase } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
 import { useDataChunk } from '@/lib/useDataChunk';
-import VERSION_GROUPS from '@/data/version-groups.json';
 
 const props = defineProps<{ moves: Pokemon['moves'] }>();
 const { moveName } = useLanguage();
@@ -47,28 +47,7 @@ const {
   reload,
 } = useDataChunk(async () => new Map((await loadMoves()).map(move => [move.id, move])));
 
-const METHODS = { 'level-up': 'Level up', machine: 'TM', egg: 'Egg', tutor: 'Tutor' } as const;
-type Method = keyof typeof METHODS;
-
-// Learnsets differ per game; show the newest game with a level-up learnset (some newer games
-// list only a handful of moves for a Pokémon). Games newer than the bundled order count as newest.
-const releaseOrder = (name: string) => (VERSION_GROUPS as Record<string, number>)[name] ?? Number.MAX_SAFE_INTEGER;
-
-const latestGroup = computed(() => {
-  const groups = (levelUpOnly: boolean) =>
-    props.moves.flatMap(entry =>
-      entry.version_group_details
-        .filter(d =>
-          levelUpOnly ? d.move_learn_method.name === 'level-up' : Object.hasOwn(METHODS, d.move_learn_method.name),
-        )
-        .map(d => d.version_group.name),
-    );
-  const candidates = groups(true).length ? groups(true) : groups(false);
-  return candidates.reduce(
-    (latest, name) => (releaseOrder(name) > releaseOrder(latest) ? name : latest),
-    candidates[0],
-  );
-});
+const learnset = computed(() => latestLearnset(props.moves));
 
 const GAME_NAMES: Record<string, string> = {
   'mega-dimension': 'Legends: Z-A, Mega Dimension',
@@ -95,27 +74,16 @@ const GAME_NAMES: Record<string, string> = {
   'gold-silver': 'Gold and Silver',
   'red-blue': 'Red and Blue',
 };
-const gameName = computed(() => GAME_NAMES[latestGroup.value] ?? titleCase(latestGroup.value ?? ''));
-
-const learned = computed(() =>
-  props.moves.flatMap(entry =>
-    entry.version_group_details
-      .filter(d => d.version_group.name === latestGroup.value && Object.hasOwn(METHODS, d.move_learn_method.name))
-      .map(d => ({
-        id: idFromUrl(entry.move.url),
-        method: d.move_learn_method.name as Method,
-        level: d.level_learned_at,
-      })),
-  ),
-);
+const gameName = computed(() => GAME_NAMES[learnset.value.game ?? ''] ?? titleCase(learnset.value.game ?? ''));
+const learned = computed(() => learnset.value.learned);
 
 const methods = computed(() =>
-  (Object.keys(METHODS) as Method[])
-    .map(key => ({ key, label: METHODS[key], count: learned.value.filter(l => l.method === key).length }))
+  (Object.keys(LEARN_METHODS) as LearnMethod[])
+    .map(key => ({ key, label: LEARN_METHODS[key], count: learned.value.filter(l => l.method === key).length }))
     .filter(option => option.count),
 );
 
-const method = ref<Method>('level-up');
+const method = ref<LearnMethod>('level-up');
 watch(
   methods,
   available => {

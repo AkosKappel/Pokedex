@@ -204,7 +204,6 @@ import { cleanFlavorText, formatHeight, formatWeight, idFromUrl, titleCase } fro
 import { findById, formatNumber, regionOf, type Species } from '@/lib/pokedex';
 import { pickText, useLanguage } from '@/lib/language';
 import { addToTeam } from '@/lib/teamStore';
-import { TEAM_SIZE } from '@/lib/team';
 
 const props = defineProps<{ id: number }>();
 const router = useRouter();
@@ -283,7 +282,7 @@ const flavorText = computed(() => {
 });
 
 const addToTeamAndNotify = () => {
-  notice.value = addToTeam(props.id, TEAM_SIZE)
+  notice.value = addToTeam(props.id)
     ? `${speciesName(species.value)} joined your team.`
     : 'Your team already has six Pokémon. Remove one in the team builder first.';
 };

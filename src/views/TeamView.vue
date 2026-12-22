@@ -11,7 +11,7 @@
       <section aria-labelledby="members-heading" class="members">
         <h2 id="members-heading" class="visually-hidden">Members</h2>
         <ol class="slots">
-          <li v-for="(member, index) in slots" :key="index" class="slot">
+          <li v-for="(member, index) in places" :key="index" class="slot">
             <template v-if="member">
               <RouterLink
                 :to="{ name: 'pokemon', params: { id: member.id } }"
@@ -24,9 +24,25 @@
               <span class="types">
                 <TypeBadge v-for="type in member.types" :key="type" :type="type" compact />
               </span>
-              <button type="button" class="remove" @click="remove(index)">
-                Remove<span class="visually-hidden"> {{ speciesName(member) }}</span>
-              </button>
+              <p v-if="abilityOf(index)" class="muted ability" :lang="lang">{{ abilityName(abilityOf(index)!) }}</p>
+              <ul v-if="member.moves?.length" class="moves" :aria-label="`Moves of ${speciesName(member)}`">
+                <li
+                  v-for="move in member.moves"
+                  :key="move.id"
+                  :style="{ '--type': `var(--${move.type})` }"
+                  :lang="lang"
+                >
+                  {{ moveName(move) }}
+                </li>
+              </ul>
+              <div class="slot-actions">
+                <button v-if="data" type="button" class="text-button" @click="editing = index">
+                  Moves and ability<span class="visually-hidden"> of {{ speciesName(member) }}</span>
+                </button>
+                <button type="button" class="text-button" @click="remove(index)">
+                  Remove<span class="visually-hidden"> {{ speciesName(member) }}</span>
+                </button>
+              </div>
             </template>
             <span v-else class="empty" aria-hidden="true">{{ index + 1 }}</span>
           </li>
@@ -36,22 +52,25 @@
 
         <div v-if="team.length" class="team-actions">
           <button type="button" class="button" @click="share">Share team</button>
-          <button type="button" class="button" @click="clear">Clear team</button>
+          <button type="button" class="button" @click="setSlots([])">Clear team</button>
           <span class="notice" role="status">{{ notice }}</span>
         </div>
       </section>
 
       <section v-if="team.length" aria-labelledby="analysis-heading" class="analysis">
         <h2 id="analysis-heading">Analysis</h2>
+        <StatusMessage v-if="failed" title="Moves and abilities did not load" :retry="reload">
+          Until they do, the analysis uses types only.
+        </StatusMessage>
 
         <div class="block">
           <h3>Gaps</h3>
           <p v-if="!open.offence.length && !open.defence.length" class="muted">
-            No gaps: your members' types hit every type super effectively, and every shared weakness is resisted.
+            No gaps: your team hits every type super effectively, and every shared weakness is resisted.
           </p>
           <template v-else>
             <template v-if="open.offence.length">
-              <p class="muted">No member's type hits these super effectively:</p>
+              <p class="muted">No member hits these super effectively:</p>
               <ul class="chips">
                 <li v-for="type in open.offence" :key="type"><TypeBadge :type="type" compact /></li>
               </ul>
@@ -98,7 +117,7 @@
                   <template v-if="resists.length"> Resists {{ resists.map(titleCase).join(', ') }}.</template>
                 </span>
               </div>
-              <button type="button" class="button" @click="setIds([...ids, species.id])">
+              <button type="button" class="button" @click="add(species)">
                 Add<span class="visually-hidden"> {{ speciesName(species) }}</span>
               </button>
             </li>
@@ -117,7 +136,9 @@
 
         <div class="block">
           <h3>Attack coverage</h3>
-          <p class="muted">Types your members' own types hit super effectively.</p>
+          <p class="muted">
+            Types your members hit super effectively with their moves. Members without moves count with their own types.
+          </p>
           <ul class="chips">
             <li v-for="type in reach.covered" :key="type"><TypeBadge :type="type" compact /></li>
           </ul>
@@ -125,6 +146,7 @@
 
         <div class="block">
           <h3>Against each attack type</h3>
+          <p class="muted">Abilities such as Levitate count, and immune members are among those that resist.</p>
           <table class="defence">
             <thead>
               <tr>
@@ -157,47 +179,78 @@
         Add a Pokémon on the left, or use “Add to team” on any Pokémon page.
       </StatusMessage>
     </div>
+
+    <MemberEditor
+      v-if="data && editing !== undefined && team[editing]"
+      :species="team[editing]"
+      :abilities="abilitiesOf(slots[editing].id)"
+      :ability="abilityOf(editing)"
+      :chosen="team[editing].moves ?? []"
+      :move-index="data.moves"
+      @change="change(editing, $event)"
+      @close="editing = undefined"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import MemberEditor from '@/components/MemberEditor.vue';
 import PokemonArtwork from '@/components/PokemonArtwork.vue';
 import TypeBadge from '@/components/TypeBadge.vue';
 import StatusMessage from '@/components/StatusMessage.vue';
 import SpeciesPicker from '@/components/SpeciesPicker.vue';
 import { findById, REGIONS, type Species } from '@/lib/pokedex';
-import { coverage, defence, gaps, sharedWeaknesses, suggest, TEAM_SIZE } from '@/lib/team';
+import { loadAbilities, loadSpeciesAbilities, type Ability } from '@/lib/abilities';
+import { loadMoves } from '@/lib/moves';
+import { coverage, defence, gaps, sharedWeaknesses, suggest, TEAM_SIZE, type Member } from '@/lib/team';
 import { titleCase } from '@/lib/format';
-import { readTeam, saveTeam } from '@/lib/teamStore';
+import { parseTeam, readTeam, saveTeam, teamQuery, type Slot } from '@/lib/teamStore';
+import { useDataChunk } from '@/lib/useDataChunk';
 import { useLanguage } from '@/lib/language';
 
 const route = useRoute();
 const router = useRouter();
-const { speciesName, lang } = useLanguage();
+const { speciesName, moveName, abilityName, lang } = useLanguage();
 
-const parse = (value: unknown) =>
-  String(value ?? '')
-    .split(',')
-    .map(Number)
-    .filter(id => findById(id))
-    .slice(0, TEAM_SIZE);
+const byId = <T extends { id: number }>(entries: T[]) => new Map(entries.map(entry => [entry.id, entry]));
+const { data, failed, reload } = useDataChunk(async () => {
+  const [moves, abilities, bySpecies] = await Promise.all([loadMoves(), loadAbilities(), loadSpeciesAbilities()]);
+  return { moves: byId(moves), abilities: byId(abilities), bySpecies };
+});
 
 // The URL is the source of truth, so a team can be shared; the last team is remembered for next time.
-const ids = computed(() => parse(route.query.ids));
+const slots = computed(() => parseTeam(route.query));
 const saved = readTeam();
-if (!route.query.ids && saved.length) router.replace({ query: { ids: saved.join(',') } });
-watch(ids, saveTeam);
+if (!route.query.ids && saved.length) router.replace({ query: teamQuery(saved) });
+watch(slots, saveTeam);
 
-const team = computed(() => ids.value.map(id => findById(id) as Species));
-const slots = computed(() => Array.from({ length: TEAM_SIZE }, (_, index) => team.value[index]));
-const setIds = (next: number[]) => router.replace({ query: next.length ? { ids: next.join(',') } : {} });
-const remove = (index: number) => setIds(ids.value.filter((_, i) => i !== index));
-const clear = () => setIds([]);
+const abilitiesOf = (id: number) =>
+  (data.value?.bySpecies[id - 1] ?? []).flatMap(ability => data.value?.abilities.get(ability) ?? []);
+const abilityOf = (index: number): Ability | undefined => {
+  const options = abilitiesOf(slots.value[index].id);
+  return options.find(option => option.id === slots.value[index].ability) ?? options[0];
+};
+
+const team = computed(() =>
+  slots.value.map((slot, index): Member => ({
+    ...(findById(slot.id) as Species),
+    ability: abilityOf(index)?.name,
+    moves: slot.moves.flatMap(id => data.value?.moves.get(id) ?? []),
+  })),
+);
+const places = computed(() => Array.from({ length: TEAM_SIZE }, (_, index) => team.value[index]));
+const setSlots = (next: Slot[]) => router.replace({ query: teamQuery(next) });
+const remove = (index: number) => setSlots(slots.value.filter((_, i) => i !== index));
+const change = (index: number, changes: Partial<Slot>) =>
+  setSlots(slots.value.map((slot, i) => (i === index ? { ...slot, ...changes } : slot)));
 
 // The same Pokémon may appear more than once, as in the games.
-const add = (species: Species) => setIds([...ids.value, species.id]);
+const add = (species: Species) => setSlots([...slots.value, { id: species.id, moves: [] }]);
+
+/** The place whose moves and ability are open. */
+const editing = ref<number>();
 
 const rows = computed(() => defence(team.value));
 const weaknesses = computed(() => sharedWeaknesses(team.value));
@@ -207,7 +260,7 @@ const generation = ref(0);
 const picks = computed(() => suggest(team.value, { generation: generation.value }));
 
 const notice = ref('');
-watch(ids, () => (notice.value = ''));
+watch(slots, () => (notice.value = ''));
 const share = async () => {
   try {
     await navigator.clipboard.writeText(location.href);
@@ -280,13 +333,37 @@ const share = async () => {
   gap: 0.25rem;
 }
 
-.remove {
-  justify-self: start;
+.ability,
+.moves {
+  font-size: 0.85rem;
+}
+
+.moves {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.moves li {
+  padding-left: 0.5rem;
+  border-left: 3px solid var(--type);
+}
+
+.slot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.9rem;
+}
+
+.text-button {
   padding: 0.25rem 0;
   border: 0;
   background: none;
   color: var(--muted);
   font-size: 0.85rem;
+  text-align: left;
   text-decoration: underline;
   cursor: pointer;
 }

@@ -108,6 +108,34 @@ test('the team builder shows its gaps and adds a suggested Pokémon', async ({ p
   await checkA11y();
 });
 
+test('chosen moves and the ability count in the team analysis', async ({ page, checkA11y }) => {
+  await page.goto('team?ids=25,110');
+  const coverage = page.getByRole('heading', { name: 'Attack coverage' }).locator('..').getByRole('list');
+  await expect(coverage).toHaveText('Water Grass Flying Fairy', { useInnerText: true });
+  // Weezing's first ability is Levitate, so the team is not weak to ground twice.
+  await expect(page.getByRole('row', { name: /^Ground/ }).getByRole('cell')).toHaveText(['1', '1']);
+
+  await page.getByRole('button', { name: 'Moves and ability of Pikachu' }).click();
+  const editor = page.getByRole('dialog', { name: 'Moves and ability of Pikachu' });
+  await editor.getByLabel('Find a move').fill('iron tail');
+  await editor.getByRole('checkbox', { name: /Iron Tail/ }).check();
+  await expect(page).toHaveURL(/moves=231,/);
+  await checkA11y();
+  await editor.getByLabel('Ability').selectOption({ label: 'Lightning Rod' });
+  await expect(page).toHaveURL(/abilities=31,/);
+  await page.keyboard.press('Escape');
+  await expect(editor).toBeHidden();
+
+  await expect(page.getByRole('list', { name: 'Moves of Pikachu' })).toHaveText('Iron Tail');
+  await expect(coverage).toContainText('Rock');
+  await expect(coverage).not.toContainText('Water');
+  await checkA11y();
+
+  // The choice is kept in the browser too.
+  await page.goto('team');
+  await expect(page).toHaveURL(/moves=231,/);
+});
+
 test('Pokémon data can be shown in Japanese', async ({ page, checkA11y }) => {
   await page.goto('pokemon/25');
   await page.getByRole('button', { name: /Pokémon names: English/ }).click();
