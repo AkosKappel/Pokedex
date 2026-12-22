@@ -2,15 +2,16 @@
 // without a request per entry. The data changes only when new games are released.
 // Run with `pnpm data`.
 //
-//   pokedex.json        every species: number, English name, generation, types, base stat total
+//   pokedex.json        every species: number, English name, generation, types, base stats
+//   species-abilities.json  ability ids per species, in national number order
 //   moves.json          moves that at least one Pokémon learns
 //   abilities.json      main-series abilities that at least one Pokémon has
 //   items.json          items with an English name, without TMs, data cards and unused items
 //   names/<lang>.json   names of species, moves, abilities and items in other languages
 //   version-groups.json release order of the games (PokéAPI ids are not chronological)
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
-const ENDPOINT = 'https://beta.pokeapi.co/graphql/v1beta';
+const ENDPOINT = 'https://graphql.pokeapi.co/v1beta2';
 const ENGLISH = 9;
 
 // App language code and PokéAPI language ids, best first. Japanese names come from the katakana set.
@@ -47,22 +48,23 @@ const clean = text =>
     .trim();
 
 const { species } = await query(`{
-  species: pokemon_v2_pokemonspecies(order_by: {id: asc}) {
+  species: pokemonspecies(order_by: {id: asc}) {
     id
     generation_id
     is_legendary
     is_mythical
-    names: pokemon_v2_pokemonspeciesnames(where: {language_id: {_in: [${[ENGLISH, ...languageIds]}]}}) { name language_id }
-    pokemon: pokemon_v2_pokemons(where: {is_default: {_eq: true}}) {
-      types: pokemon_v2_pokemontypes(order_by: {slot: asc}) { type: pokemon_v2_type { name } }
-      stats: pokemon_v2_pokemonstats { base_stat }
+    names: pokemonspeciesnames(where: {language_id: {_in: [${[ENGLISH, ...languageIds]}]}}) { name language_id }
+    pokemon: pokemons(where: {is_default: {_eq: true}}) {
+      types: pokemontypes(order_by: {slot: asc}) { type: type { name } }
+      stats: pokemonstats(order_by: {stat_id: asc}) { base_stat }
+      abilities: pokemonabilities(order_by: {slot: asc}) { ability_id }
     }
   }
 }`);
 
 const { moves } = await query(`{
-  moves: pokemon_v2_move(
-    where: {id: {_lt: 10000}, pokemon_v2_pokemonmoves: {id: {_is_null: false}}}
+  moves: move(
+    where: {id: {_lt: 10000}, pokemonmoves: {id: {_is_null: false}}}
     order_by: {id: asc}
   ) {
     id
@@ -71,45 +73,45 @@ const { moves } = await query(`{
     pp
     priority
     generation_id
-    type: pokemon_v2_type { name }
-    damageClass: pokemon_v2_movedamageclass { name }
-    ${names.replace('names(', 'names: pokemon_v2_movenames(')}
-    effect: pokemon_v2_moveeffect {
-      texts: pokemon_v2_moveeffecteffecttexts(where: {language_id: {_eq: ${ENGLISH}}}) { short_effect }
+    type: type { name }
+    damageClass: movedamageclass { name }
+    ${names.replace('names(', 'names: movenames(')}
+    effect: moveeffect {
+      texts: moveeffecteffecttexts(where: {language_id: {_eq: ${ENGLISH}}}) { short_effect }
     }
-    flavor: pokemon_v2_moveflavortexts(where: {language_id: {_eq: ${ENGLISH}}}, order_by: {version_group_id: desc}, limit: 5) {
+    flavor: moveflavortexts(where: {language_id: {_eq: ${ENGLISH}}}, order_by: {version_group_id: desc}, limit: 5) {
       flavor_text
     }
   }
 }`);
 
 const { abilities } = await query(`{
-  abilities: pokemon_v2_ability(
-    where: {is_main_series: {_eq: true}, pokemon_v2_pokemonabilities: {id: {_is_null: false}}}
+  abilities: ability(
+    where: {is_main_series: {_eq: true}, pokemonabilities: {id: {_is_null: false}}}
     order_by: {id: asc}
   ) {
     id
     generation_id
-    ${names.replace('names(', 'names: pokemon_v2_abilitynames(')}
-    effect: pokemon_v2_abilityeffecttexts(where: {language_id: {_eq: ${ENGLISH}}}) { short_effect }
-    flavor: pokemon_v2_abilityflavortexts(where: {language_id: {_eq: ${ENGLISH}}}, order_by: {version_group_id: desc}, limit: 5) {
+    ${names.replace('names(', 'names: abilitynames(')}
+    effect: abilityeffecttexts(where: {language_id: {_eq: ${ENGLISH}}}) { short_effect }
+    flavor: abilityflavortexts(where: {language_id: {_eq: ${ENGLISH}}}, order_by: {version_group_id: desc}, limit: 5) {
       flavor_text
     }
   }
 }`);
 
 const { items } = await query(`{
-  items: pokemon_v2_item(
-    where: {item_category_id: {_nin: [23, 37, 41]}, pokemon_v2_itemnames: {language_id: {_eq: ${ENGLISH}}}}
+  items: item(
+    where: {item_category_id: {_nin: [23, 37, 41]}, itemnames: {language_id: {_eq: ${ENGLISH}}}}
     order_by: {id: asc}
   ) {
     id
     name
-    cost
-    category: pokemon_v2_itemcategory { name pocket: pokemon_v2_itempocket { name } }
-    ${names.replace('names(', 'names: pokemon_v2_itemnames(')}
-    effect: pokemon_v2_itemeffecttexts(where: {language_id: {_eq: ${ENGLISH}}}) { short_effect }
-    flavor: pokemon_v2_itemflavortexts(where: {language_id: {_eq: ${ENGLISH}}}, order_by: {version_group_id: desc}, limit: 5) {
+    prices: itemprices(where: {currency_id: {_eq: 1}}, order_by: {version_group_id: desc}, limit: 1) { purchase_price }
+    category: itemcategory { name pocket: itempocket { name } }
+    ${names.replace('names(', 'names: itemnames(')}
+    effect: itemeffecttexts(where: {language_id: {_eq: ${ENGLISH}}}) { short_effect }
+    flavor: itemflavortexts(where: {language_id: {_eq: ${ENGLISH}}}, order_by: {version_group_id: desc}, limit: 5) {
       flavor_text
     }
   }
@@ -134,7 +136,8 @@ const pokedex = species.map(entry => {
     name: english(entry),
     generation: entry.generation_id,
     types: pokemon.types.map(t => t.type.name),
-    total: pokemon.stats.reduce((sum, s) => sum + s.base_stat, 0),
+    // HP, Attack, Defense, Special Attack, Special Defense, Speed (STATS in src/lib/pokedex.ts).
+    stats: pokemon.stats.map(s => s.base_stat),
     ...(entry.is_legendary && { legendary: true }),
     ...(entry.is_mythical && { mythical: true }),
   };
@@ -178,6 +181,12 @@ const editionOf = slug => {
   if (slug.startsWith('la') && slugs.has(slug.slice(2))) return EDITIONS.la;
 };
 
+const dataDir = new URL('../src/data/', import.meta.url);
+
+// PokéAPI moved prices to a table that covers only a few items so far, so known prices are kept.
+const savedItems = JSON.parse(await readFile(new URL('items.json', dataDir), 'utf8'));
+const savedCosts = new Map(savedItems.map(item => [item.slug, item.cost]));
+
 const seen = new Set();
 const itemIndex = items
   .filter(item => !seen.has(item.name) && seen.add(item.name))
@@ -188,7 +197,7 @@ const itemIndex = items
     ...(editionOf(item.name) && { edition: editionOf(item.name) }),
     pocket: item.category.pocket.name,
     category: item.category.name,
-    cost: item.cost,
+    cost: savedCosts.get(item.name) ?? item.prices[0]?.purchase_price ?? 0,
     description: description(item),
   }));
 
@@ -201,11 +210,14 @@ const localized = (entries, ids) => {
   return result;
 };
 
-const dataDir = new URL('../src/data/', import.meta.url);
 const lines = entries => '[\n' + entries.map(entry => JSON.stringify(entry)).join(',\n') + '\n]\n';
 
 await mkdir(new URL('names/', dataDir), { recursive: true });
 await writeFile(new URL('pokedex.json', dataDir), lines(pokedex));
+await writeFile(
+  new URL('species-abilities.json', dataDir),
+  lines(species.map(entry => [...new Set(entry.pokemon[0].abilities.map(a => a.ability_id))])),
+);
 await writeFile(new URL('moves.json', dataDir), lines(moveIndex));
 await writeFile(new URL('abilities.json', dataDir), lines(abilityIndex));
 await writeFile(new URL('items.json', dataDir), lines(itemIndex));

@@ -43,11 +43,30 @@
           </select>
         </label>
       </div>
+
+      <details :open="statsOpen">
+        <summary>Minimum stats</summary>
+        <div class="stats">
+          <label v-for="stat in STATS" :key="stat">
+            {{ STAT_LABELS[stat] }}
+            <input
+              class="field"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              :max="MAX_STAT"
+              placeholder="0"
+              :value="param(stat)"
+              @input="update({ [stat]: ($event.target as HTMLInputElement).value })"
+            />
+          </label>
+        </div>
+      </details>
     </section>
 
     <h2 class="visually-hidden">Results</h2>
     <ul v-if="visible.length" class="grid">
-      <PokemonCard v-for="species in visible" :key="species.id" :species="species" />
+      <PokemonCard v-for="species in visible" :key="species.id" :species="species" :stat="sortedStat" />
     </ul>
     <StatusMessage v-else title="No Pokémon match">
       Try fewer filters, or check the spelling.
@@ -63,9 +82,9 @@ import { computed } from 'vue';
 import PokemonCard from '@/components/PokemonCard.vue';
 import PaginationNav from '@/components/PaginationNav.vue';
 import StatusMessage from '@/components/StatusMessage.vue';
-import { filterPokedex, pageCount, paginate, REGIONS, SORTS, type Sort } from '@/lib/pokedex';
+import { filterPokedex, pageCount, paginate, REGIONS, SORTS, STATS, type Sort } from '@/lib/pokedex';
 import { isTypeName, TYPES, type TypeName } from '@/lib/types';
-import { titleCase } from '@/lib/format';
+import { MAX_STAT, STAT_LABELS, titleCase } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
 import { useListQuery } from '@/lib/useListQuery';
 
@@ -81,12 +100,19 @@ const generation = computed(() => {
   return value >= 1 && value <= REGIONS.length ? value : undefined;
 });
 const sort = computed<Sort>(() => (Object.hasOwn(SORTS, param('sort')) ? (param('sort') as Sort) : 'number'));
+const sortedStat = computed(() => (sort.value === 'number' || sort.value === 'name' ? undefined : sort.value));
+const minStats = computed(() =>
+  Object.fromEntries(STATS.map(stat => [stat, Number(param(stat))] as const).filter(([, value]) => value > 0)),
+);
+// Open for a shared link with stat filters, then up to the visitor.
+const statsOpen = Object.keys(minStats.value).length > 0;
 
 const results = computed(() =>
   filterPokedex({
     query: query.value,
     types: types.value,
     generation: generation.value,
+    minStats: minStats.value,
     sort: sort.value,
     localNames: translations.value.pokemon,
   }),
@@ -94,7 +120,13 @@ const results = computed(() =>
 const visible = computed(() => paginate(results.value, page.value));
 
 const hasFilters = computed(() =>
-  Boolean(query.value || types.value.length || generation.value || sort.value !== 'number'),
+  Boolean(
+    query.value ||
+    types.value.length ||
+    generation.value ||
+    Object.keys(minStats.value).length ||
+    sort.value !== 'number',
+  ),
 );
 
 const heading = computed(() => {
@@ -188,7 +220,8 @@ legend {
   gap: 1rem;
 }
 
-.selects label {
+.selects label,
+.stats label {
   display: grid;
   gap: 0.3rem;
   font-weight: 500;
@@ -196,5 +229,22 @@ legend {
 
 .selects select {
   min-width: 12rem;
+}
+
+summary {
+  width: fit-content;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  gap: 0.75rem 1rem;
+  margin-top: 0.75rem;
+}
+
+.stats input {
+  width: 100%;
 }
 </style>

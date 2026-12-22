@@ -92,6 +92,25 @@ test('pagination links work and out-of-range pages show the last page', async ({
   await expect(page.getByRole('heading', { level: 3 }).last()).toHaveText('Pecharunt');
 });
 
+test('the list can be sorted and filtered by a single stat', async ({ page, checkA11y }) => {
+  await page.goto('pokemon?type=water');
+  await page.getByLabel('Sort by').selectOption({ label: 'Fastest first' });
+  await expect(page).toHaveURL(/sort=speed/);
+  const speed = page.getByRole('listitem').filter({ hasText: /Speed \d+/ });
+  const speeds = (await speed.allInnerTexts()).map(text => Number(/Speed (\d+)/.exec(text)?.[1]));
+  expect(speeds).toEqual([...speeds].sort((a, b) => b - a));
+
+  await page.getByText('Minimum stats').click();
+  await page.getByLabel('Attack', { exact: true }).fill('120');
+  await expect(page).toHaveURL(/attack=120/);
+  await checkA11y();
+
+  await page.reload();
+  await expect(page.getByLabel('Attack', { exact: true })).toHaveValue('120');
+  await page.getByRole('link', { name: 'Clear filters' }).click();
+  await expect(page.getByText('1025 Pokémon', { exact: true })).toBeVisible();
+});
+
 test('favorites are saved and listed', async ({ page }) => {
   await page.goto('pokemon');
   await page.getByRole('button', { name: 'Add Bulbasaur to favorites' }).click();

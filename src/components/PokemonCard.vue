@@ -14,6 +14,9 @@
     <div class="types">
       <TypeBadge v-for="type in species.types" :key="type" :type="type" compact />
     </div>
+    <p v-if="stat" class="stat">
+      {{ STAT_LABELS[stat] ?? 'Total' }} <strong>{{ statOf(species, stat) }}</strong>
+    </p>
     <FavoriteButton :id="species.id" :name="speciesName(species)" class="favorite" />
   </li>
 </template>
@@ -23,7 +26,8 @@ import { ref } from 'vue';
 import PokemonArtwork from './PokemonArtwork.vue';
 import TypeBadge from './TypeBadge.vue';
 import FavoriteButton from './FavoriteButton.vue';
-import { formatNumber, type Species } from '@/lib/pokedex';
+import { STAT_LABELS } from '@/lib/format';
+import { formatNumber, statOf, type Species, type StatName } from '@/lib/pokedex';
 import { useLanguage } from '@/lib/language';
 
 const { speciesName, lang } = useLanguage();
@@ -31,7 +35,8 @@ const { speciesName, lang } = useLanguage();
 // Only the opened card takes part in the page transition, so its artwork moves into the Pokémon page.
 const morph = ref(false);
 
-defineProps<{ species: Species }>();
+/** `stat` is shown on the card when the list is sorted by it. */
+defineProps<{ species: Species; stat?: StatName | 'total' }>();
 </script>
 
 <style scoped>
@@ -94,6 +99,16 @@ defineProps<{ species: Species }>();
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem;
+}
+
+.stat {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.stat strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .favorite {

@@ -52,6 +52,17 @@ describe('filterPokedex', () => {
     const result = filterPokedex({ types: ['fire', 'flying'], generation: 1, sort: 'total' });
     expect(result.map(s => s.name)).toEqual(['Moltres', 'Charizard']);
   });
+
+  it('sorts by a single stat, highest first', () => {
+    const [first, second] = filterPokedex({ sort: 'speed' });
+    expect([first.name, second.name]).toEqual(['Regieleki', 'Ninjask']);
+    expect(filterPokedex({ sort: 'hp' })[0].name).toBe('Blissey');
+  });
+
+  it('keeps Pokémon that reach every minimum stat', () => {
+    const result = filterPokedex({ types: ['water'], generation: 1, minStats: { speed: 100, 'special-attack': 100 } });
+    expect(result.map(s => s.name)).toEqual(['Starmie']);
+  });
 });
 
 describe('pagination', () => {
