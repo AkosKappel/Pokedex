@@ -10,8 +10,12 @@ const PIXEL = Buffer.from(
   'base64',
 );
 
-/** Serves PokéAPI from test/e2e/fixtures; anything without a fixture returns 404. */
+/**
+ * Serves PokéAPI from test/e2e/fixtures; anything without a fixture returns 404, also from the saved
+ * copy the app falls back to.
+ */
 export const mockApi = async (page: Page) => {
+  await page.route('**/saved/**', route => route.fulfill({ status: 404, body: 'Not Found' }));
   await page.route('https://pokeapi.co/api/v2/**', route => {
     const name = new URL(route.request().url()).pathname.replace('/api/v2/', '').replace(/\/$/, '').replace('/', '-');
     try {

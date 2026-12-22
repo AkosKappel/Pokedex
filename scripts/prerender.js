@@ -1,7 +1,8 @@
 // Writes one HTML file per route into dist/ after `vite build`. Each file is the normal app shell
 // with its own title, description, canonical URL and social preview tags, so GitHub Pages answers
 // deep links with 200 instead of the 404 fallback, and link previews show the right Pokémon.
-// Also writes 404.html (the SPA fallback for anything else), sitemap.xml and robots.txt.
+// Also writes 404.html (the SPA fallback for anything else), sitemap.xml, robots.txt and saved/, the
+// copy of the PokéAPI details that src/lib/api.ts falls back to.
 // Keep titles and descriptions in step with the route meta in src/router.ts, which the app sets after loading.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -114,6 +115,13 @@ for (const page of pages) {
 }
 
 await writeFile(new URL('404.html', dist), shell);
+
+for (const resource of ['pokemon', 'pokemon-species', 'evolution-chain', 'move', 'ability']) {
+  const entries = JSON.parse(await readFile(new URL(`../data/details/${resource}.json`, import.meta.url), 'utf8'));
+  const directory = new URL(`saved/${resource}/`, dist);
+  await mkdir(directory, { recursive: true });
+  for (const entry of entries) await writeFile(new URL(`${entry.id}.json`, directory), JSON.stringify(entry));
+}
 
 const indexed = pages.filter(page => !['favorites/', 'team/'].includes(page.path));
 await writeFile(

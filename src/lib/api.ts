@@ -1,6 +1,7 @@
 import type { TypeName } from './types';
 
 const API_URL = 'https://pokeapi.co/api/v2';
+const TIMEOUT_MS = 8000;
 
 interface NamedResource {
   name: string;
@@ -88,21 +89,34 @@ export class ApiError extends Error {
   }
 }
 
-// One request per URL for the lifetime of the page; the service worker keeps responses across visits.
+const fetchJson = async (url: string, options?: RequestInit) => {
+  const response = await fetch(url, options);
+  if (!response.ok) throw new ApiError(response.status, url);
+  return response.json();
+};
+
+/** The live answer, or the copy published with the site (scripts/save-details.js) when PokéAPI fails. */
+const fetchLiveOrSaved = async (path: string) => {
+  try {
+    return await fetchJson(`${API_URL}/${path}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  } catch (error) {
+    return fetchJson(`${import.meta.env.BASE_URL}saved/${path.replace(/\/$/, '')}.json`).catch(() => {
+      throw error;
+    });
+  }
+};
+
+// One request per path for the lifetime of the page; the service worker keeps responses across visits.
 const requests = new Map<string, Promise<unknown>>();
 
 const get = <T>(path: string): Promise<T> => {
-  const url = `${API_URL}/${path}`;
-  if (!requests.has(url)) {
-    const request = fetch(url).then(response => {
-      if (!response.ok) throw new ApiError(response.status, url);
-      return response.json();
-    });
+  if (!requests.has(path)) {
+    const request = fetchLiveOrSaved(path);
     // A failed request should be retried on the next call instead of failing forever.
-    request.catch(() => requests.delete(url));
-    requests.set(url, request);
+    request.catch(() => requests.delete(path));
+    requests.set(path, request);
   }
-  return requests.get(url) as Promise<T>;
+  return requests.get(path) as Promise<T>;
 };
 
 export const getPokemon = (id: number) => get<Pokemon>(`pokemon/${id}`);

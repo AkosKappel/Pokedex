@@ -42,8 +42,9 @@ export default defineConfig({
             options: { cacheName: 'assets', expiration: { maxEntries: 60 } },
           },
           {
-            // PokéAPI data changes only with new games.
-            urlPattern: ({ url }) => url.origin === 'https://pokeapi.co',
+            // PokéAPI data, and the saved copy of it, change only with new games.
+            urlPattern: ({ url, sameOrigin }) =>
+              url.origin === 'https://pokeapi.co' || (sameOrigin && url.pathname.startsWith('/saved/')),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'pokeapi', expiration: { maxEntries: 600, maxAgeSeconds: MONTH } },
           },

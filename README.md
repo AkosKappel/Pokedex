@@ -44,6 +44,7 @@ All data comes from [PokéAPI](https://pokeapi.co/).
 
 - `src/data/` holds snapshots taken from PokéAPI by `scripts/build-data.js` (GraphQL, and REST for the game order): every species (number, name, region, types, base stats), the abilities each species can have, moves, abilities, items, names in eight more languages, and the release order of the games. Search, filters and sorting need no requests. The Pokédex index is part of the main bundle; the other files load with the pages that need them. Refresh them with `pnpm data` when new games are released. PokéAPI's current GraphQL schema has few item prices, so the script keeps the ones already saved.
 - Details (abilities, descriptions, evolutions, learnable moves) load from the PokéAPI REST endpoints when a Pokémon is opened. The service worker caches responses and artwork for 30 days.
+- `data/details/` holds a saved copy of those details, trimmed to what the pages show. The build publishes it as one small file per entry, and the app falls back to it when PokéAPI does not answer. Refresh it with `pnpm data:details`, after `pnpm data`. Artwork and cries are not part of the copy.
 - Artwork comes from the [PokéAPI sprites](https://github.com/PokeAPI/sprites) through jsDelivr, resized to WebP by the [wsrv.nl](https://wsrv.nl/) image CDN (about 10 kB per card instead of 115 to 200 kB). The original PNG is the fallback.
 - The type chart in `src/lib/types.ts` is the generation 6+ chart, checked against PokéAPI's damage relations.
 
@@ -72,6 +73,7 @@ The app runs at http://localhost:5173/.
 | `pnpm test:e2e`                | End-to-end and accessibility tests (Playwright, needs `pnpm build` first) |
 | `pnpm lighthouse`              | Lighthouse CI on the built site                                           |
 | `pnpm data`                    | Refresh `src/data/` from PokéAPI                                          |
+| `pnpm data:details`            | Refresh the saved details in `data/details/`                              |
 
 ## Deployment
 

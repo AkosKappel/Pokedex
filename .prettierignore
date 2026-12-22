@@ -6,3 +6,4 @@ lighthouse-report
 test-results
 playwright-report
 src/data
+/data

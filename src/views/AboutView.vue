@@ -53,7 +53,7 @@
         Everything comes from <a href="https://pokeapi.co/">PokéAPI</a>, a free and open Pokémon database. The list of
         names, types and regions (and the lists of moves, abilities, items and translated names) ships with the app, so
         search and filters work instantly and offline. Details load from PokéAPI when you open a Pokémon and are kept in
-        your browser for later visits.
+        your browser for later visits. If PokéAPI does not answer, the site uses its own saved copy.
       </p>
       <p>
         Favorites, your team, the theme, the language, your best quiz streak and the cached data stay in your browser.

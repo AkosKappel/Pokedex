@@ -67,6 +67,19 @@ test('a failed request shows a retry button', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Raichu' })).toBeVisible();
 });
 
+test('details come from the saved copy when PokéAPI is down', async ({ page }) => {
+  await page.unroute('**/saved/**');
+  await page.route('https://pokeapi.co/**', route => route.abort());
+  await page.goto('pokemon/25');
+  await expect(page.getByText('Mouse Pokémon')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Raichu/ }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Moves', exact: true })).toBeVisible();
+  await page.goto('moves/85');
+  await expect(page.getByRole('link', { name: /Pikachu/ })).toBeVisible();
+  await page.goto('abilities/9');
+  await expect(page.getByRole('link', { name: /Pikachu/ })).toBeVisible();
+});
+
 test('browse filters by two types and keeps them in the URL', async ({ page, checkA11y }) => {
   await page.goto('pokemon');
   await expect(page.getByText('1025 Pokémon')).toBeVisible();
