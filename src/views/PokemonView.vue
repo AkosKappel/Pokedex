@@ -137,7 +137,7 @@
     <div v-else-if="pokemon" class="sections">
       <section aria-labelledby="stats-heading">
         <h2 id="stats-heading">Base stats</h2>
-        <StatBars :stats="pokemon.stats" :type="species.types[0]" />
+        <StatBars :species="species" />
       </section>
 
       <section aria-labelledby="matchups-heading">

@@ -10,9 +10,6 @@
     <StatusMessage v-if="!ids.length" title="Nothing to compare yet">
       Add a Pokémon above, or use Compare on any Pokémon page.
     </StatusMessage>
-    <StatusMessage v-else-if="error" title="Stats did not load" :retry="load">
-      PokéAPI did not answer. Check your connection and try again.
-    </StatusMessage>
 
     <div v-else class="table-wrap">
       <table>
@@ -40,7 +37,7 @@
             </th>
           </tr>
         </thead>
-        <tbody v-if="rows">
+        <tbody>
           <tr v-for="row in rows" :key="row.label" :class="{ total: row.label === 'Total' }">
             <th scope="row">{{ row.label }}</th>
             <td
@@ -59,25 +56,19 @@
           </tr>
         </tbody>
       </table>
-      <div v-if="!rows" class="loading" aria-busy="true">
-        <p class="visually-hidden">Loading stats…</p>
-        <SkeletonBlock v-for="n in 7" :key="n" height="1.1rem" />
-      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import PokemonArtwork from '@/components/PokemonArtwork.vue';
 import TypeBadge from '@/components/TypeBadge.vue';
 import StatusMessage from '@/components/StatusMessage.vue';
 import SpeciesPicker from '@/components/SpeciesPicker.vue';
-import SkeletonBlock from '@/components/SkeletonBlock.vue';
-import { getPokemon, type Pokemon } from '@/lib/api';
 import { formatNumber, MAX_STAT, STAT_LABELS } from '@/lib/format';
-import { findById, type Species } from '@/lib/pokedex';
+import { findById, STATS, statOf, type Species } from '@/lib/pokedex';
 import { useLanguage } from '@/lib/language';
 
 const { speciesName, lang } = useLanguage();
@@ -106,32 +97,15 @@ const add = (species: Species) => {
   if (!ids.value.includes(species.id)) setIds([...ids.value, species.id]);
 };
 
-const pokemon = shallowRef<Pokemon[]>();
-const error = ref(false);
-
-const load = async () => {
-  const wanted = ids.value;
-  error.value = false;
-  pokemon.value = undefined;
-  try {
-    const loaded = await Promise.all(wanted.map(getPokemon));
-    if (wanted === ids.value) pokemon.value = loaded;
-  } catch {
-    if (wanted === ids.value) error.value = true;
-  }
-};
-
-watch(ids, load, { immediate: true });
-
-const rows = computed(() => {
-  if (!pokemon.value) return undefined;
-  const statRows = pokemon.value[0]?.stats.map((stat, index) => ({
-    label: STAT_LABELS[stat.stat.name] ?? stat.stat.name,
-    values: pokemon.value!.map(p => p.stats[index].base_stat),
-  }));
-  const total = { label: 'Total', values: pokemon.value.map(p => p.stats.reduce((sum, s) => sum + s.base_stat, 0)) };
-  return [...(statRows ?? []), total].map(row => ({ ...row, best: Math.max(...row.values) }));
-});
+const rows = computed(() =>
+  [
+    ...STATS.map(stat => ({
+      label: STAT_LABELS[stat],
+      values: selected.value.map(species => statOf(species, stat)),
+    })),
+    { label: 'Total', values: selected.value.map(species => species.total) },
+  ].map(row => ({ ...row, best: Math.max(...row.values) })),
+);
 </script>
 
 <style scoped>
@@ -260,11 +234,5 @@ td.best .value::after {
 .total th {
   color: var(--ink);
   font-weight: 600;
-}
-
-.loading {
-  display: grid;
-  gap: 0.9rem;
-  padding: 1rem;
 }
 </style>

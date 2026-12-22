@@ -1,31 +1,28 @@
 <template>
-  <dl class="stats" :style="{ '--type': `var(--${type})` }">
-    <div v-for="stat in stats" :key="stat.stat.name" class="row">
-      <dt>{{ STAT_LABELS[stat.stat.name] ?? titleCase(stat.stat.name) }}</dt>
+  <dl class="stats" :style="{ '--type': `var(--${species.types[0]})` }">
+    <div v-for="stat in STATS" :key="stat" class="row">
+      <dt>{{ STAT_LABELS[stat] }}</dt>
       <dd>
-        <span class="value">{{ stat.base_stat }}</span>
+        <span class="value">{{ statOf(species, stat) }}</span>
         <span class="bar" aria-hidden="true"
-          ><span :style="{ width: `${(stat.base_stat / MAX_STAT) * 100}%` }"></span
+          ><span :style="{ width: `${(statOf(species, stat) / MAX_STAT) * 100}%` }"></span
         ></span>
       </dd>
     </div>
     <div class="row total">
       <dt>Total</dt>
       <dd>
-        <span class="value">{{ total }}</span>
+        <span class="value">{{ species.total }}</span>
       </dd>
     </div>
   </dl>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
-import type { Pokemon } from '@/lib/api';
-import type { TypeName } from '@/lib/types';
-import { MAX_STAT, STAT_LABELS, titleCase } from '@/lib/format';
+import { MAX_STAT, STAT_LABELS } from '@/lib/format';
+import { STATS, statOf, type Species } from '@/lib/pokedex';
 
-const props = defineProps<{ stats: Pokemon['stats']; type: TypeName }>();
-const total = computed(() => props.stats.reduce((sum, stat) => sum + stat.base_stat, 0));
+defineProps<{ species: Species }>();
 </script>
 
 <style scoped>

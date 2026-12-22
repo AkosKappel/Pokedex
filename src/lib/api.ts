@@ -14,7 +14,6 @@ export interface Pokemon {
   height: number;
   weight: number;
   types: { slot: number; type: { name: TypeName } }[];
-  stats: { base_stat: number; stat: NamedResource }[];
   abilities: { is_hidden: boolean; ability: NamedResource }[];
   cries: { latest: string | null; legacy: string | null };
   species: NamedResource;
