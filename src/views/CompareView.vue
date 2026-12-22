@@ -68,7 +68,7 @@ import TypeBadge from '@/components/TypeBadge.vue';
 import StatusMessage from '@/components/StatusMessage.vue';
 import SpeciesPicker from '@/components/SpeciesPicker.vue';
 import { formatNumber, MAX_STAT, STAT_LABELS } from '@/lib/format';
-import { findById, STATS, statOf, type Species } from '@/lib/pokedex';
+import { findAll, STATS, statOf, type Species } from '@/lib/pokedex';
 import { useLanguage } from '@/lib/language';
 
 const { speciesName, lang } = useLanguage();
@@ -77,18 +77,14 @@ const MAX = 3;
 const route = useRoute();
 const router = useRouter();
 
-const ids = computed(() =>
-  [
-    ...new Set(
-      String(route.query.ids ?? '')
-        .split(',')
-        .map(Number),
-    ),
-  ]
-    .filter(id => findById(id))
-    .slice(0, MAX),
+const selected = computed(() =>
+  findAll(
+    String(route.query.ids ?? '')
+      .split(',')
+      .map(Number),
+  ).slice(0, MAX),
 );
-const selected = computed(() => ids.value.map(id => findById(id) as Species));
+const ids = computed(() => selected.value.map(species => species.id));
 
 const setIds = (next: number[]) => router.replace({ query: next.length ? { ids: next.join(',') } : {} });
 const remove = (id: number) => setIds(ids.value.filter(other => other !== id));

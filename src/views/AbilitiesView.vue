@@ -95,10 +95,6 @@ const visible = computed(() => paginate(results.value ?? [], page.value, PAGE_SI
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
 }
 
-.items-skeleton {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
-}
-
 .filters {
   display: flex;
   flex-wrap: wrap;

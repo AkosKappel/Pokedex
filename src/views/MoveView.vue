@@ -62,11 +62,12 @@ import PokemonCard from '@/components/PokemonCard.vue';
 import PaginationNav from '@/components/PaginationNav.vue';
 import StatusMessage from '@/components/StatusMessage.vue';
 import SkeletonCards from '@/components/SkeletonCards.vue';
-import { getMove, type MoveDetails } from '@/lib/api';
+import { getMove } from '@/lib/api';
 import { loadMoves, type Move } from '@/lib/moves';
-import { findById, pageCount, paginate, regionOf, type Species } from '@/lib/pokedex';
+import { findAll, pageCount, paginate, regionOf } from '@/lib/pokedex';
 import { cleanFlavorText, describesMove, idFromUrl } from '@/lib/format';
 import { pickText, useLanguage } from '@/lib/language';
+import { useDetails } from '@/lib/useDetails';
 import { useListQuery } from '@/lib/useListQuery';
 
 const props = defineProps<{ id: number }>();
@@ -83,28 +84,9 @@ const loadIndex = async () => {
   }
 };
 
-const details = shallowRef<MoveDetails>();
-const error = ref(false);
-const load = async () => {
-  const id = props.id;
-  error.value = false;
-  try {
-    const loaded = await getMove(id);
-    if (id === props.id) details.value = loaded;
-  } catch {
-    if (id === props.id) error.value = true;
-  }
-};
+const { details, error, load } = useDetails(() => props.id, getMove);
 
-watch(
-  () => props.id,
-  () => {
-    details.value = undefined;
-    loadIndex();
-    load();
-  },
-  { immediate: true },
-);
+watch(() => props.id, loadIndex, { immediate: true });
 
 const description = computed(() => {
   const text =
@@ -117,14 +99,10 @@ const description = computed(() => {
 });
 
 // Forms (Alolan, Mega, ...) have their own entries; list each species once.
-const learners = computed(() => {
-  if (!details.value) return undefined;
-  const ids = new Set(details.value.learned_by_pokemon.map(p => idFromUrl(p.url)));
-  return [...ids]
-    .map(findById)
-    .filter((s): s is Species => Boolean(s))
-    .sort((a, b) => a.id - b.id);
-});
+const learners = computed(
+  () =>
+    details.value && findAll(details.value.learned_by_pokemon.map(p => idFromUrl(p.url))).sort((a, b) => a.id - b.id),
+);
 
 const totalPages = computed(() => pageCount(learners.value?.length ?? 0));
 const { page } = useListQuery(totalPages);

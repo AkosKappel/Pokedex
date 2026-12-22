@@ -35,41 +35,26 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, shallowRef, watch } from 'vue';
 import PokemonCard from '@/components/PokemonCard.vue';
 import StatusMessage from '@/components/StatusMessage.vue';
 import SkeletonCards from '@/components/SkeletonCards.vue';
-import { getAbility, type AbilityDetails } from '@/lib/api';
+import { getAbility } from '@/lib/api';
 import { loadAbilities, type Ability } from '@/lib/abilities';
-import { findById, regionOf, type Species } from '@/lib/pokedex';
+import { findAll, regionOf } from '@/lib/pokedex';
 import { cleanFlavorText, idFromUrl } from '@/lib/format';
 import { pickText, useLanguage } from '@/lib/language';
+import { useDetails } from '@/lib/useDetails';
 
 const props = defineProps<{ id: number }>();
 const { language, lang, abilityName } = useLanguage();
 
 const ability = shallowRef<Ability>();
-const details = shallowRef<AbilityDetails>();
-const error = ref(false);
-
-const load = async () => {
-  const id = props.id;
-  error.value = false;
-  try {
-    const loaded = await getAbility(id);
-    if (id === props.id) details.value = loaded;
-  } catch {
-    if (id === props.id) error.value = true;
-  }
-};
+const { details, error, load } = useDetails(() => props.id, getAbility);
 
 watch(
   () => props.id,
-  async id => {
-    details.value = undefined;
-    load();
-    ability.value = (await loadAbilities()).find(a => a.id === id);
-  },
+  async id => (ability.value = (await loadAbilities()).find(a => a.id === id)),
   { immediate: true },
 );
 
@@ -84,12 +69,8 @@ const effect = computed(() => {
   return entry && cleanFlavorText(entry.effect);
 });
 
-const speciesFor = (hidden: boolean) => {
-  const ids = new Set(
-    (details.value?.pokemon ?? []).filter(p => p.is_hidden === hidden).map(p => idFromUrl(p.pokemon.url)),
-  );
-  return [...ids].map(findById).filter((s): s is Species => Boolean(s));
-};
+const speciesFor = (hidden: boolean) =>
+  findAll((details.value?.pokemon ?? []).filter(p => p.is_hidden === hidden).map(p => idFromUrl(p.pokemon.url)));
 
 const groups = computed(() => [
   { id: 'regular-heading', title: 'Pokémon with this ability', members: speciesFor(false) },

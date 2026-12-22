@@ -148,10 +148,6 @@ const onBackdropClick = (event: MouseEvent) => {
   gap: 0.5rem;
 }
 
-.abilities-skeleton {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-}
-
 .items-skeleton {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
 }

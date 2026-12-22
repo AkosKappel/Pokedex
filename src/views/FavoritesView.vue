@@ -124,7 +124,7 @@ import PokemonCard from '@/components/PokemonCard.vue';
 import StatusMessage from '@/components/StatusMessage.vue';
 import FilterSearch from '@/components/FilterSearch.vue';
 import { exportFavorites, parseFavorites, useFavorites } from '@/lib/favorites';
-import { findById, type Species } from '@/lib/pokedex';
+import { findAll, findById } from '@/lib/pokedex';
 import { matchesQuery } from '@/lib/search';
 import { isTypeName, TYPES, type TypeName } from '@/lib/types';
 import { titleCase } from '@/lib/format';
@@ -139,21 +139,14 @@ const { addedOrder, addMany, clear } = useFavorites();
 const { speciesName, translations } = useLanguage();
 const { param, update } = useListQuery(ref(1));
 
-const toSpecies = (ids: number[]) => ids.map(findById).filter((species): species is Species => Boolean(species));
 const countLabel = (count: number) => (count === 1 ? '1 Pokémon' : `${count} Pokémon`);
 
 // A shared list arrives as /favorites?ids=25,133 and is shown without touching your own favorites.
-const shared = computed(() => (typeof route.query.ids === 'string' ? toSpecies(parseIds(route.query.ids)) : undefined));
-const parseIds = (text: string) => [
-  ...new Set(
-    text
-      .split(',')
-      .map(Number)
-      .filter(id => findById(id)),
-  ),
-];
+const shared = computed(() =>
+  typeof route.query.ids === 'string' ? findAll(route.query.ids.split(',').map(Number)) : undefined,
+);
 
-const favorites = computed(() => toSpecies(addedOrder.value));
+const favorites = computed(() => findAll(addedOrder.value));
 
 const query = computed(() => param('q'));
 const type = computed(() => (isTypeName(param('type')) ? (param('type') as TypeName) : undefined));

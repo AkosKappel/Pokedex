@@ -62,6 +62,9 @@ export const resizedArtworkUrl = (id: number, width: number, shiny = false) =>
 
 export const findById = (id: number): Species | undefined => POKEDEX[id - 1];
 
+/** The species with these numbers, in the same order, each once; unknown numbers are left out. */
+export const findAll = (ids: number[]): Species[] => [...new Set(ids)].flatMap(id => findById(id) ?? []);
+
 /** Names in the chosen language, by national number; only names that differ from English. */
 export type LocalNames = Record<number, string>;
 
