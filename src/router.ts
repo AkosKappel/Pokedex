@@ -1,139 +1,72 @@
 import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vue-router';
 import HomeView from '@/views/HomeView.vue';
-import { findById, formatNumber, LAST_ID, type Species } from '@/lib/pokedex';
-import { titleCase } from '@/lib/format';
+import { findById, LAST_ID } from '@/lib/pokedex';
+import { documentTitle, entryMeta, pageMeta, speciesMeta, type PageMeta } from '@/lib/pageMeta';
 import { loadMoves } from '@/lib/moves';
 import { loadAbilities } from '@/lib/abilities';
 
-const SITE = 'Pokédex';
-// Keep titles and descriptions in step with scripts/prerender.js, which writes them into the static pages.
-const DEFAULT_DESCRIPTION = `Browse all ${LAST_ID} Pokémon: search by name or number, filter by type and region, and see stats, evolutions and type matchups.`;
-
-const describeSpecies = ({ name, types }: Species) => {
-  const typeNames = types.map(titleCase).join(' and ');
-  return `${name} is ${/^[AEIOU]/.test(typeNames) ? 'an' : 'a'} ${typeNames} type Pokémon. See its base stats, abilities, evolutions, weaknesses and artwork.`;
-};
+const PAGES = pageMeta(LAST_ID);
 
 declare module 'vue-router' {
-  interface RouteMeta {
-    title?: string | ((route: RouteLocationNormalized) => string);
-    description?: string | ((route: RouteLocationNormalized) => string);
+  interface RouteMeta extends Partial<PageMeta> {
+    /** For pages of one Pokémon, move or ability: its title and description, or nothing for an unknown id. */
+    describe?: (id: number) => PageMeta | undefined | Promise<PageMeta | undefined>;
   }
 }
 
-const speciesOf = (route: RouteLocationNormalized) => findById(Number(route.params.id));
+/** Address, name and meta of a page with a fixed address. */
+const page = (name: keyof typeof PAGES) => {
+  const { path, ...meta } = PAGES[name];
+  return { path: `/${path}`, name, meta };
+};
 
-const notFound = (to: RouteLocationNormalized) => ({
-  name: 'not-found',
-  params: { pathMatch: to.path.slice(1).split('/') },
-  replace: true,
-});
+const describeEntry =
+  (load: () => Promise<{ id: number; name: string; description: string }[]>) => async (id: number) => {
+    const entry = (await load()).find(candidate => candidate.id === id);
+    return entry && entryMeta(entry);
+  };
+
+const idProp = (route: RouteLocationNormalized) => ({ id: Number(route.params.id) });
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    { path: '/', name: 'home', component: HomeView },
-    {
-      path: '/pokemon',
-      name: 'browse',
-      component: () => import('@/views/BrowseView.vue'),
-      meta: {
-        title: 'Browse Pokémon',
-        description: `All ${LAST_ID} Pokémon, filtered by type, region and base stats.`,
-      },
-    },
+    { ...page('home'), component: HomeView },
+    { ...page('browse'), component: () => import('@/views/BrowseView.vue') },
     {
       path: '/pokemon/:id(\\d+)',
       name: 'pokemon',
       component: () => import('@/views/PokemonView.vue'),
-      props: route => ({ id: Number(route.params.id) }),
-      beforeEnter: to => {
-        if (!speciesOf(to)) return notFound(to);
-      },
+      props: idProp,
       meta: {
-        title: route => `${speciesOf(route)?.name} ${formatNumber(Number(route.params.id))}`,
-        description: route => describeSpecies(speciesOf(route)!),
+        describe: id => {
+          const species = findById(id);
+          return species && speciesMeta(species);
+        },
       },
     },
-    {
-      path: '/moves',
-      name: 'moves',
-      component: () => import('@/views/MovesView.vue'),
-      meta: {
-        title: 'Moves',
-        description: 'Every move Pokémon can learn, with type, category, power, accuracy and PP.',
-      },
-    },
+    { ...page('moves'), component: () => import('@/views/MovesView.vue') },
     {
       path: '/moves/:id(\\d+)',
       name: 'move',
       component: () => import('@/views/MoveView.vue'),
-      props: route => ({ id: Number(route.params.id) }),
-      beforeEnter: async to => {
-        const move = (await loadMoves()).find(m => m.id === Number(to.params.id));
-        if (!move) return notFound(to);
-        to.meta.title = move.name;
-        to.meta.description = `${move.name}: ${move.description}`;
-      },
+      props: idProp,
+      meta: { describe: describeEntry(loadMoves) },
     },
-    {
-      path: '/abilities',
-      name: 'abilities',
-      component: () => import('@/views/AbilitiesView.vue'),
-      meta: { title: 'Abilities', description: 'Every Pokémon ability, what it does and which Pokémon have it.' },
-    },
+    { ...page('abilities'), component: () => import('@/views/AbilitiesView.vue') },
     {
       path: '/abilities/:id(\\d+)',
       name: 'ability',
       component: () => import('@/views/AbilityView.vue'),
-      props: route => ({ id: Number(route.params.id) }),
-      beforeEnter: async to => {
-        const ability = (await loadAbilities()).find(a => a.id === Number(to.params.id));
-        if (!ability) return notFound(to);
-        to.meta.title = ability.name;
-        to.meta.description = `${ability.name}: ${ability.description}`;
-      },
+      props: idProp,
+      meta: { describe: describeEntry(loadAbilities) },
     },
-    {
-      path: '/items',
-      name: 'items',
-      component: () => import('@/views/ItemsView.vue'),
-      meta: { title: 'Items', description: 'Poké Balls, medicine, berries, held items and key items.' },
-    },
-    {
-      path: '/team',
-      name: 'team',
-      component: () => import('@/views/TeamView.vue'),
-      meta: {
-        title: 'Team builder',
-        description:
-          'Build a team of six Pokémon with moves and abilities, and check its shared weaknesses and attack coverage.',
-      },
-    },
-    {
-      path: '/favorites',
-      name: 'favorites',
-      component: () => import('@/views/FavoritesView.vue'),
-      meta: { title: 'Favorites', description: 'Your favorite Pokémon, saved in this browser.' },
-    },
-    {
-      path: '/compare',
-      name: 'compare',
-      component: () => import('@/views/CompareView.vue'),
-      meta: { title: 'Compare Pokémon', description: 'Compare the base stats and types of up to three Pokémon.' },
-    },
-    {
-      path: '/quiz',
-      name: 'quiz',
-      component: () => import('@/views/QuizView.vue'),
-      meta: { title: "Who's that Pokémon?", description: 'Guess the Pokémon from its silhouette and build a streak.' },
-    },
-    {
-      path: '/about',
-      name: 'about',
-      component: () => import('@/views/AboutView.vue'),
-      meta: { title: 'About', description: 'What this Pokédex is, how it is built and where its data comes from.' },
-    },
+    { ...page('items'), component: () => import('@/views/ItemsView.vue') },
+    { ...page('team'), component: () => import('@/views/TeamView.vue') },
+    { ...page('favorites'), component: () => import('@/views/FavoritesView.vue') },
+    { ...page('compare'), component: () => import('@/views/CompareView.vue') },
+    { ...page('quiz'), component: () => import('@/views/QuizView.vue') },
+    { ...page('about'), component: () => import('@/views/AboutView.vue') },
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
@@ -149,17 +82,19 @@ const router = createRouter({
   },
 });
 
-const resolve = (
-  value: string | ((route: RouteLocationNormalized) => string) | undefined,
-  route: RouteLocationNormalized,
-) => (typeof value === 'function' ? value(route) : value);
+// Not a beforeEnter guard: those are skipped when only the id changes, from one move to another.
+router.beforeEach(async to => {
+  if (!to.meta.describe) return;
+  const meta = await to.meta.describe(Number(to.params.id));
+  if (!meta) return { name: 'not-found', params: { pathMatch: to.path.slice(1).split('/') }, replace: true };
+  Object.assign(to.meta, meta);
+});
 
 router.afterEach(to => {
-  const title = resolve(to.meta.title, to);
-  document.title = title ? `${title} · ${SITE}` : `${SITE}: every Pokémon at a glance`;
+  document.title = documentTitle(to.meta.title);
   document
     .querySelector('meta[name="description"]')
-    ?.setAttribute('content', resolve(to.meta.description, to) ?? DEFAULT_DESCRIPTION);
+    ?.setAttribute('content', to.meta.description ?? PAGES.home.description);
 });
 
 // A tab left open across a deploy asks for page or data chunks that no longer exist, and the

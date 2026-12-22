@@ -60,8 +60,6 @@ export const artworkUrl = (id: number, shiny = false) => `${ARTWORK_URL}${shiny 
 export const resizedArtworkUrl = (id: number, width: number, shiny = false) =>
   `https://wsrv.nl/?url=${encodeURIComponent(artworkUrl(id, shiny))}&w=${Math.min(width, ARTWORK_SIZE)}&output=webp`;
 
-export const formatNumber = (id: number) => `#${String(id).padStart(4, '0')}`;
-
 export const findById = (id: number): Species | undefined => POKEDEX[id - 1];
 
 /** Names in the chosen language, by national number; only names that differ from English. */

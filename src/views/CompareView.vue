@@ -76,8 +76,8 @@ import StatusMessage from '@/components/StatusMessage.vue';
 import SpeciesPicker from '@/components/SpeciesPicker.vue';
 import SkeletonBlock from '@/components/SkeletonBlock.vue';
 import { getPokemon, type Pokemon } from '@/lib/api';
-import { MAX_STAT, STAT_LABELS } from '@/lib/format';
-import { findById, formatNumber, type Species } from '@/lib/pokedex';
+import { formatNumber, MAX_STAT, STAT_LABELS } from '@/lib/format';
+import { findById, type Species } from '@/lib/pokedex';
 import { useLanguage } from '@/lib/language';
 
 const { speciesName, lang } = useLanguage();

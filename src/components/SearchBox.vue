@@ -31,7 +31,8 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { filterPokedex, findExact, formatNumber } from '@/lib/pokedex';
+import { formatNumber } from '@/lib/format';
+import { filterPokedex, findExact } from '@/lib/pokedex';
 import { useLanguage } from '@/lib/language';
 import ClearButton from './ClearButton.vue';
 

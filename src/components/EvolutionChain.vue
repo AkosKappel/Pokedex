@@ -24,7 +24,8 @@
 
 <script setup lang="ts">
 import PokemonArtwork from './PokemonArtwork.vue';
-import { findById, formatNumber } from '@/lib/pokedex';
+import { formatNumber } from '@/lib/format';
+import { findById } from '@/lib/pokedex';
 import type { Evolution } from '@/lib/evolution';
 import { useLanguage } from '@/lib/language';
 

@@ -3,6 +3,7 @@ import {
   cleanFlavorText,
   describesMove,
   formatHeight,
+  formatNumber,
   formatWeight,
   formName,
   idFromUrl,
@@ -44,4 +45,8 @@ describe('format', () => {
     expect(titleCase('lightning-rod')).toBe('Lightning Rod');
     expect(idFromUrl('https://pokeapi.co/api/v2/pokemon-species/133/')).toBe(133);
   });
+});
+
+it('formats national numbers with four digits', () => {
+  expect(formatNumber(7)).toBe('#0007');
 });

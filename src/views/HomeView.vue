@@ -71,9 +71,9 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 import PokemonArtwork from '@/components/PokemonArtwork.vue';
-import { formatNumber, LAST_ID, POKEDEX, pokemonOfTheDay, REGIONS } from '@/lib/pokedex';
+import { LAST_ID, POKEDEX, pokemonOfTheDay, REGIONS } from '@/lib/pokedex';
 import { TYPES } from '@/lib/types';
-import { titleCase } from '@/lib/format';
+import { formatNumber, titleCase } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
 
 const { speciesName, lang } = useLanguage();

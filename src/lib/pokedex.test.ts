@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  filterPokedex,
-  findExact,
-  formatNumber,
-  LAST_ID,
-  pageCount,
-  paginate,
-  POKEDEX,
-  pokemonOfTheDay,
-} from './pokedex';
+import { filterPokedex, findExact, LAST_ID, pageCount, paginate, POKEDEX, pokemonOfTheDay } from './pokedex';
 
 describe('index', () => {
   it('has one entry per national number, in order', () => {
@@ -74,10 +65,6 @@ describe('pagination', () => {
 });
 
 describe('helpers', () => {
-  it('formats national numbers with four digits', () => {
-    expect(formatNumber(7)).toBe('#0007');
-  });
-
   it('picks the same Pokémon all day and a different one the next day', () => {
     const morning = pokemonOfTheDay(new Date('2026-10-09T01:00:00Z'));
     expect(pokemonOfTheDay(new Date('2026-10-09T23:00:00Z'))).toBe(morning);

@@ -200,8 +200,16 @@ import PokemonMoves from '@/components/PokemonMoves.vue';
 import SkeletonBlock from '@/components/SkeletonBlock.vue';
 import { getEvolutionChain, getPokemon, getSpecies, type Pokemon, type PokemonSpecies } from '@/lib/api';
 import { evolutionStages, type Evolution } from '@/lib/evolution';
-import { cleanFlavorText, formatHeight, formatWeight, formName, idFromUrl, titleCase } from '@/lib/format';
-import { findById, formatNumber, regionOf, type Species } from '@/lib/pokedex';
+import {
+  cleanFlavorText,
+  formatHeight,
+  formatNumber,
+  formatWeight,
+  formName,
+  idFromUrl,
+  titleCase,
+} from '@/lib/format';
+import { findById, regionOf, type Species } from '@/lib/pokedex';
 import { pickText, useLanguage } from '@/lib/language';
 import { addToTeam } from '@/lib/teamStore';
 

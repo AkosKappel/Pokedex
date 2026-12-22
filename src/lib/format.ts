@@ -39,6 +39,9 @@ export const formName = (slug: string) => {
   return `${FORM_PREFIXES[words[index]]} ${titleCase(rest)}`;
 };
 
+/** National number: 25 → "#0025" */
+export const formatNumber = (id: number) => `#${String(id).padStart(4, '0')}`;
+
 /** PokéAPI stores height in decimetres and weight in hectograms. */
 export const formatHeight = (decimetres: number) => `${(decimetres / 10).toFixed(1)} m`;
 export const formatWeight = (hectograms: number) => `${(hectograms / 10).toFixed(1)} kg`;

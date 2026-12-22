@@ -1,7 +1,7 @@
 import type { RouteLocationRaw } from 'vue-router';
-import { filterPokedex, findExact, formatNumber, REGIONS, type LocalNames, type Species } from './pokedex';
+import { filterPokedex, findExact, REGIONS, type LocalNames, type Species } from './pokedex';
 import { matchesQuery } from './search';
-import { titleCase } from './format';
+import { formatNumber, titleCase } from './format';
 import { TYPES, type TypeName } from './types';
 
 export interface PaletteEntry {

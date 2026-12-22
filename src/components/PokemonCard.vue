@@ -26,8 +26,8 @@ import { ref } from 'vue';
 import PokemonArtwork from './PokemonArtwork.vue';
 import TypeBadge from './TypeBadge.vue';
 import FavoriteButton from './FavoriteButton.vue';
-import { STAT_LABELS } from '@/lib/format';
-import { formatNumber, statOf, type Species, type StatName } from '@/lib/pokedex';
+import { formatNumber, STAT_LABELS } from '@/lib/format';
+import { statOf, type Species, type StatName } from '@/lib/pokedex';
 import { useLanguage } from '@/lib/language';
 
 const { speciesName, lang } = useLanguage();

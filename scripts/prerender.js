@@ -3,8 +3,9 @@
 // deep links with 200 instead of the 404 fallback, and link previews show the right Pokémon.
 // Also writes 404.html (the SPA fallback for anything else), sitemap.xml, robots.txt and saved/, the
 // copy of the PokéAPI details that src/lib/api.ts falls back to.
-// Keep titles and descriptions in step with the route meta in src/router.ts, which the app sets after loading.
+// Titles and descriptions come from src/lib/pageMeta.ts, which the app uses as well.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { documentTitle, entryMeta, pageMeta, speciesMeta } from '../src/lib/pageMeta.ts';
 
 const SITE = 'https://pokedex.akoskappel.dev/';
 const ARTWORK = 'https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/other/official-artwork';
@@ -17,10 +18,10 @@ const moves = await data('moves');
 const abilities = await data('abilities');
 
 const escape = text => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-const titleCase = slug => slug.charAt(0).toUpperCase() + slug.slice(1);
 
-const render = ({ path, title, description, image = `${SITE}og-image.png`, large = true }) => {
+const render = ({ path, title: name, description, image = `${SITE}og-image.png`, large = true }) => {
   const url = SITE + path;
+  const title = documentTitle(name);
   const tags = [
     `<link rel="canonical" href="${url}" />`,
     `<meta property="og:type" content="website" />`,
@@ -38,74 +39,15 @@ const render = ({ path, title, description, image = `${SITE}og-image.png`, large
 };
 
 const pages = [
-  {
-    path: '',
-    title: 'Pokédex: every Pokémon at a glance',
-    description: `Browse all ${pokedex.length} Pokémon: search by name or number, filter by type and region, and see stats, evolutions and type matchups.`,
-  },
-  {
-    path: 'pokemon/',
-    title: 'Browse Pokémon · Pokédex',
-    description: `All ${pokedex.length} Pokémon, filtered by type, region and base stats.`,
-  },
-  {
-    path: 'compare/',
-    title: 'Compare Pokémon · Pokédex',
-    description: 'Compare the base stats and types of up to three Pokémon.',
-  },
-  { path: 'favorites/', title: 'Favorites · Pokédex', description: 'Your favorite Pokémon, saved in this browser.' },
-  {
-    path: 'quiz/',
-    title: "Who's that Pokémon? · Pokédex",
-    description: 'Guess the Pokémon from its silhouette and build a streak.',
-  },
-  {
-    path: 'about/',
-    title: 'About · Pokédex',
-    description: 'What this Pokédex is, how it is built and where its data comes from.',
-  },
-  {
-    path: 'moves/',
-    title: 'Moves · Pokédex',
-    description: 'Every move Pokémon can learn, with type, category, power, accuracy and PP.',
-  },
-  {
-    path: 'abilities/',
-    title: 'Abilities · Pokédex',
-    description: 'Every Pokémon ability, what it does and which Pokémon have it.',
-  },
-  {
-    path: 'items/',
-    title: 'Items · Pokédex',
-    description: 'Poké Balls, medicine, berries, held items and key items.',
-  },
-  {
-    path: 'team/',
-    title: 'Team builder · Pokédex',
-    description:
-      'Build a team of six Pokémon with moves and abilities, and check its shared weaknesses and attack coverage.',
-  },
-  ...moves.map(move => ({
-    path: `moves/${move.id}/`,
-    title: `${move.name} · Pokédex`,
-    description: `${move.name}: ${move.description}`,
+  ...Object.values(pageMeta(pokedex.length)).map(page => ({ ...page, path: page.path && `${page.path}/` })),
+  ...moves.map(move => ({ path: `moves/${move.id}/`, ...entryMeta(move) })),
+  ...abilities.map(ability => ({ path: `abilities/${ability.id}/`, ...entryMeta(ability) })),
+  ...pokedex.map(species => ({
+    path: `pokemon/${species.id}/`,
+    ...speciesMeta(species),
+    image: `${ARTWORK}/${species.id}.png`,
+    large: false,
   })),
-  ...abilities.map(ability => ({
-    path: `abilities/${ability.id}/`,
-    title: `${ability.name} · Pokédex`,
-    description: `${ability.name}: ${ability.description}`,
-  })),
-  ...pokedex.map(species => {
-    const number = `#${String(species.id).padStart(4, '0')}`;
-    const types = species.types.map(titleCase).join(' and ');
-    return {
-      path: `pokemon/${species.id}/`,
-      title: `${species.name} ${number} · Pokédex`,
-      description: `${species.name} is ${/^[AEIOU]/.test(types) ? 'an' : 'a'} ${types} type Pokémon. See its base stats, abilities, evolutions, weaknesses and artwork.`,
-      image: `${ARTWORK}/${species.id}.png`,
-      large: false,
-    };
-  }),
 ];
 
 for (const page of pages) {
