@@ -37,7 +37,10 @@ const router = createRouter({
       path: '/pokemon',
       name: 'browse',
       component: () => import('@/views/BrowseView.vue'),
-      meta: { title: 'Browse Pokémon', description: `All ${LAST_ID} Pokémon, filtered by type and region.` },
+      meta: {
+        title: 'Browse Pokémon',
+        description: `All ${LAST_ID} Pokémon, filtered by type, region and base stats.`,
+      },
     },
     {
       path: '/pokemon/:id(\\d+)',
@@ -103,7 +106,8 @@ const router = createRouter({
       component: () => import('@/views/TeamView.vue'),
       meta: {
         title: 'Team builder',
-        description: 'Build a team of six Pokémon and check its shared weaknesses and attack coverage.',
+        description:
+          'Build a team of six Pokémon with moves and abilities, and check its shared weaknesses and attack coverage.',
       },
     },
     {

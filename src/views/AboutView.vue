@@ -12,8 +12,8 @@
       <h2>What you can do</h2>
       <ul>
         <li>
-          Search all {{ POKEDEX.length }} Pokémon by name or number, filter by type and region, and sort by number, name
-          or base stats. Every search and filter lives in the address, so any view can be shared.
+          Search all {{ POKEDEX.length }} Pokémon by name or number, filter by type, region and minimum stats, and sort
+          by number, name or any base stat. Every search and filter lives in the address, so any view can be shared.
         </li>
         <li>
           See base stats, abilities, height and weight, the evolution chain, other forms and the moves each Pokémon
@@ -25,9 +25,9 @@
         <li>Play “Who's that Pokémon?” and guess Pokémon from their silhouettes.</li>
         <li>Look up moves, abilities and items, and see which Pokémon learn or have them.</li>
         <li>
-          Build a team of six and check its shared weaknesses and attack coverage. The team builder points out the gaps
-          (types nobody hits hard, weaknesses nobody resists) and suggests Pokémon that fill them, by region if you
-          like. Share the team as a link.
+          Build a team of six, choose up to four moves and an ability for each, and check its shared weaknesses and
+          attack coverage. The team builder points out the gaps (types nobody hits hard, weaknesses nobody resists) and
+          suggests Pokémon that fill them, by region if you like. Share the team as a link.
         </li>
         <li>
           Keep a list of favorites, sort and filter it, share it as a link, and export or import it as a file to move it
@@ -97,8 +97,8 @@
           <dt>2026</dt>
           <dd>
             Rebuilt with Vite and a new design: search, filters, type matchups, evolutions, compare, dark mode and
-            offline support. Then moves, abilities, items, a team builder that suggests Pokémon for its gaps, quick find
-            and eight more languages.
+            offline support. Then moves, abilities, items, a team builder with moves and abilities that suggests Pokémon
+            for its gaps, quick find and eight more languages.
           </dd>
         </div>
         <div>

@@ -45,7 +45,7 @@ const pages = [
   {
     path: 'pokemon/',
     title: 'Browse Pokémon · Pokédex',
-    description: `All ${pokedex.length} Pokémon, filtered by type and region.`,
+    description: `All ${pokedex.length} Pokémon, filtered by type, region and base stats.`,
   },
   {
     path: 'compare/',
@@ -81,7 +81,8 @@ const pages = [
   {
     path: 'team/',
     title: 'Team builder · Pokédex',
-    description: 'Build a team of six Pokémon and check its shared weaknesses and attack coverage.',
+    description:
+      'Build a team of six Pokémon with moves and abilities, and check its shared weaknesses and attack coverage.',
   },
   ...moves.map(move => ({
     path: `moves/${move.id}/`,
