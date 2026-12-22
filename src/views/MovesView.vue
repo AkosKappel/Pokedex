@@ -76,7 +76,7 @@ const { data: moves, failed, reload } = useDataChunk(loadMoves);
 
 const { translations } = useLanguage();
 const totalPages = computed(() => pageCount(results.value?.length ?? 0, PAGE_SIZE));
-const { param, page, update } = useListQuery(totalPages);
+const { param, page, update } = useListQuery(totalPages, () => results.value !== undefined);
 
 const query = computed(() => param('q'));
 const type = computed(() => (isTypeName(param('type')) ? param('type') : undefined) as Move['type'] | undefined);

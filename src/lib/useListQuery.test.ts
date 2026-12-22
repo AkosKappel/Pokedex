@@ -19,6 +19,7 @@ describe('useListQuery', () => {
   // The page count depends on results the views declare after calling useListQuery.
   it('opens list pages directly on a later page', async () => {
     expect(await open('/moves?page=2')).toEqual([]);
+    expect(router.currentRoute.value.query.page).toBe('2');
     expect(await open('/pokemon?page=2')).toEqual([]);
   });
 

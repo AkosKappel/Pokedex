@@ -105,7 +105,7 @@ const learners = computed(
 );
 
 const totalPages = computed(() => pageCount(learners.value?.length ?? 0));
-const { page } = useListQuery(totalPages);
+const { page } = useListQuery(totalPages, () => learners.value !== undefined);
 const visible = computed(() => paginate(learners.value ?? [], page.value));
 </script>
 

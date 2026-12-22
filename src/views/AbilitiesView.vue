@@ -64,7 +64,7 @@ const { data: abilities, failed, reload } = useDataChunk(loadAbilities);
 
 const { translations, abilityName, lang } = useLanguage();
 const totalPages = computed(() => pageCount(results.value?.length ?? 0, PAGE_SIZE));
-const { param, page, update } = useListQuery(totalPages);
+const { param, page, update } = useListQuery(totalPages, () => results.value !== undefined);
 
 const query = computed(() => param('q'));
 // Abilities were introduced in generation 3 (Hoenn).

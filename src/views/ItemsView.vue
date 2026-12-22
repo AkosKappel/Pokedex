@@ -110,7 +110,7 @@ const { data: items, failed, reload } = useDataChunk(loadItems);
 
 const { translations, itemName, lang } = useLanguage();
 const totalPages = computed(() => pageCount(results.value?.length ?? 0, PAGE_SIZE));
-const { param, page, update } = useListQuery(totalPages);
+const { param, page, update } = useListQuery(totalPages, () => results.value !== undefined);
 
 const query = computed(() => param('q'));
 const pocket = computed(() => (Object.hasOwn(POCKETS, param('pocket')) ? (param('pocket') as Pocket) : undefined));
