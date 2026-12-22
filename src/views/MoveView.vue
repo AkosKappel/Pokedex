@@ -65,7 +65,7 @@ import SkeletonCards from '@/components/SkeletonCards.vue';
 import { getMove, type MoveDetails } from '@/lib/api';
 import { loadMoves, type Move } from '@/lib/moves';
 import { findById, pageCount, paginate, regionOf, type Species } from '@/lib/pokedex';
-import { cleanFlavorText, idFromUrl } from '@/lib/format';
+import { cleanFlavorText, describesMove, idFromUrl } from '@/lib/format';
 import { pickText, useLanguage } from '@/lib/language';
 import { useListQuery } from '@/lib/useListQuery';
 
@@ -107,7 +107,12 @@ watch(
 );
 
 const description = computed(() => {
-  const text = details.value && pickText(details.value.flavor_text_entries, language.value);
+  const text =
+    details.value &&
+    pickText(
+      details.value.flavor_text_entries.filter(entry => describesMove(entry.flavor_text)),
+      language.value,
+    );
   return text ? cleanFlavorText(text.flavor_text) : move.value?.description;
 });
 

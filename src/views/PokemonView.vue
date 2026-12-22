@@ -200,7 +200,7 @@ import PokemonMoves from '@/components/PokemonMoves.vue';
 import SkeletonBlock from '@/components/SkeletonBlock.vue';
 import { getEvolutionChain, getPokemon, getSpecies, type Pokemon, type PokemonSpecies } from '@/lib/api';
 import { evolutionStages, type Evolution } from '@/lib/evolution';
-import { cleanFlavorText, formatHeight, formatWeight, idFromUrl, titleCase } from '@/lib/format';
+import { cleanFlavorText, formatHeight, formatWeight, formName, idFromUrl, titleCase } from '@/lib/format';
 import { findById, formatNumber, regionOf, type Species } from '@/lib/pokedex';
 import { pickText, useLanguage } from '@/lib/language';
 import { addToTeam } from '@/lib/teamStore';
@@ -293,7 +293,7 @@ const forms = computed(() =>
     .slice(0, 12)
     .map(variety => ({
       id: idFromUrl(variety.pokemon.url),
-      name: titleCase(variety.pokemon.name),
+      name: formName(variety.pokemon.name),
     })),
 );
 

@@ -8,10 +8,10 @@ export const LANGUAGES = {
   fr: { label: 'Français', api: ['fr'] },
   es: { label: 'Español', api: ['es'] },
   it: { label: 'Italiano', api: ['it'] },
-  ja: { label: '日本語', api: ['ja-Hrkt', 'ja'] },
+  ja: { label: '日本語', api: ['ja', 'ja-hrkt'] },
   ko: { label: '한국어', api: ['ko'] },
-  'zh-Hans': { label: '简体中文', api: ['zh-Hans'] },
-  'zh-Hant': { label: '繁體中文', api: ['zh-Hant'] },
+  'zh-Hans': { label: '简体中文', api: ['zh-hans'] },
+  'zh-Hant': { label: '繁體中文', api: ['zh-hant'] },
 } as const;
 export type Language = keyof typeof LANGUAGES;
 
@@ -67,7 +67,8 @@ if (typeof window !== 'undefined' && stored() !== 'en') setLanguage(stored()).ca
  */
 export const pickText = <T extends { language: { name: string } }>(entries: readonly T[], lang: Language) => {
   for (const code of [...LANGUAGES[lang].api, 'en']) {
-    const matches = entries.filter(entry => entry.language.name === code);
+    // Responses cached before PokéAPI changed its codes to lowercase still say "zh-Hans".
+    const matches = entries.filter(entry => entry.language.name.toLowerCase() === code);
     // PokéAPI lists texts oldest game first.
     if (matches.length) return matches[matches.length - 1];
   }

@@ -13,7 +13,7 @@ const PARALLEL_REQUESTS = 8;
 const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error' });
 const { latestLearnset } = await vite.ssrLoadModule('/src/lib/learnset.ts');
 const { LANGUAGES } = await vite.ssrLoadModule('/src/lib/language.ts');
-const { idFromUrl } = await vite.ssrLoadModule('/src/lib/format.ts');
+const { describesMove, idFromUrl } = await vite.ssrLoadModule('/src/lib/format.ts');
 await vite.close();
 
 const fetchJson = async path => {
@@ -41,7 +41,7 @@ const languageCodes = Object.values(LANGUAGES).flatMap(language => language.api)
 /** The newest text per language, the one `pickText` shows. */
 const newestTexts = (entries, field) =>
   languageCodes.flatMap(code => {
-    const entry = entries.findLast(text => text.language.name === code);
+    const entry = entries.findLast(text => text.language.name.toLowerCase() === code);
     return entry ? [{ [field]: entry[field], language: { name: code } }] : [];
   });
 
@@ -73,6 +73,23 @@ const trimSpecies = species => ({
   varieties: species.varieties.map(({ is_default, pokemon }) => ({ is_default, pokemon: reference(pokemon) })),
 });
 
+// Optional in EvolutionDetail (src/lib/api.ts).
+const RARE_CONDITIONS = [
+  'evolved_pokemon_form',
+  'gender',
+  'min_beauty',
+  'min_damage_taken',
+  'min_move_count',
+  'min_steps',
+  'needs_multiplayer',
+  'needs_overworld_rain',
+  'party_species',
+  'party_type',
+  'relative_physical_stats',
+  'turn_upside_down',
+  'used_move',
+];
+
 const trimLink = link => ({
   species: reference(link.species),
   evolution_details: link.evolution_details.map(detail => ({
@@ -87,6 +104,12 @@ const trimLink = link => ({
     min_affection: detail.min_affection,
     time_of_day: detail.time_of_day,
     trade_species: nameOnly(detail.trade_species),
+    ...Object.fromEntries(
+      RARE_CONDITIONS.filter(key => detail[key] || detail[key] === 0).map(key => [
+        key,
+        detail[key].name ? nameOnly(detail[key]) : detail[key],
+      ]),
+    ),
   })),
   evolves_to: link.evolves_to.map(trimLink),
 });
@@ -94,7 +117,10 @@ const trimLink = link => ({
 const trimMove = move => ({
   id: move.id,
   learned_by_pokemon: move.learned_by_pokemon.filter(isSpecies).map(({ url }) => ({ url: String(idFromUrl(url)) })),
-  flavor_text_entries: newestTexts(move.flavor_text_entries, 'flavor_text'),
+  flavor_text_entries: newestTexts(
+    move.flavor_text_entries.filter(entry => describesMove(entry.flavor_text)),
+    'flavor_text',
+  ),
 });
 
 const trimAbility = ability => ({

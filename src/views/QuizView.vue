@@ -89,7 +89,7 @@
 import { computed, nextTick, ref, useTemplateRef } from 'vue';
 import PokemonArtwork from '@/components/PokemonArtwork.vue';
 import { filterPokedex, findExact, POKEDEX, REGIONS, regionOf, type Species } from '@/lib/pokedex';
-import { titleCase } from '@/lib/format';
+import { pluralize, titleCase } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
 
 const { speciesName, translations, lang } = useLanguage();
@@ -131,7 +131,7 @@ const hints = computed(() =>
   [
     `Type: ${current.value.types.map(titleCase).join(' and ')}`,
     `Region: ${regionOf(current.value.generation)}`,
-    `Starts with “${[...speciesName(current.value)][0]}” and has ${[...speciesName(current.value)].length} characters`,
+    `Starts with “${[...speciesName(current.value)][0]}” and has ${pluralize([...speciesName(current.value)].length, 'character', 'characters')}`,
   ].slice(0, wrongGuesses.value),
 );
 

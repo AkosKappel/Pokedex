@@ -2,7 +2,7 @@
   <div>
     <header class="page-header">
       <h1>Moves</h1>
-      <p class="lead">{{ results ? `${results.length} moves` : 'Loading moves…' }}</p>
+      <p class="lead">{{ results ? pluralize(results.length, 'move', 'moves') : 'Loading moves…' }}</p>
     </header>
 
     <section class="filters" aria-label="Filters">
@@ -66,7 +66,7 @@ import SkeletonBlock from '@/components/SkeletonBlock.vue';
 import { CATEGORIES, filterMoves, loadMoves, MOVE_SORTS, type Category, type Move, type MoveSort } from '@/lib/moves';
 import { pageCount, paginate } from '@/lib/pokedex';
 import { isTypeName, TYPES } from '@/lib/types';
-import { titleCase } from '@/lib/format';
+import { titleCase, pluralize } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
 import { useListQuery } from '@/lib/useListQuery';
 import { useDataChunk } from '@/lib/useDataChunk';

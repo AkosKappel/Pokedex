@@ -2,7 +2,7 @@
   <div>
     <header class="page-header">
       <h1>Items</h1>
-      <p class="lead">{{ results ? `${results.length} items` : 'Loading items…' }}</p>
+      <p class="lead">{{ results ? pluralize(results.length, 'item', 'items') : 'Loading items…' }}</p>
     </header>
 
     <section class="filters" aria-label="Filters">
@@ -98,7 +98,7 @@ import StatusMessage from '@/components/StatusMessage.vue';
 import SkeletonBlock from '@/components/SkeletonBlock.vue';
 import { filterItems, loadItems, POCKETS, type Pocket } from '@/lib/items';
 import { pageCount, paginate } from '@/lib/pokedex';
-import { titleCase } from '@/lib/format';
+import { titleCase, pluralize } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
 import { useListQuery } from '@/lib/useListQuery';
 import { useDataChunk } from '@/lib/useDataChunk';

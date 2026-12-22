@@ -221,7 +221,7 @@ const importFile = async () => {
 };
 
 const removeAll = () => {
-  if (!window.confirm(`Remove all ${countLabel(favorites.value.length)} from your favorites?`)) return;
+  if (!window.confirm(`Remove ${countLabel(favorites.value.length)} from your favorites?`)) return;
   clear();
   notice.value = 'All favorites removed.';
 };

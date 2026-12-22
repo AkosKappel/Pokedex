@@ -67,6 +67,20 @@ export interface EvolutionDetail {
   min_affection: number | null;
   time_of_day: string;
   trade_species: NamedResource | null;
+  // Rare conditions, left out of the saved copy when they do not apply.
+  evolved_pokemon_form?: NamedResource | null;
+  gender?: number | null;
+  min_beauty?: number | null;
+  min_damage_taken?: number | null;
+  min_move_count?: number | null;
+  min_steps?: number | null;
+  needs_multiplayer?: boolean | null;
+  needs_overworld_rain?: boolean | null;
+  party_species?: NamedResource | null;
+  party_type?: NamedResource | null;
+  relative_physical_stats?: number | null;
+  turn_upside_down?: boolean | null;
+  used_move?: NamedResource | null;
 }
 
 export interface ChainLink {

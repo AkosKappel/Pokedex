@@ -10,6 +10,7 @@
 //   names/<lang>.json   names of species, moves, abilities and items in other languages
 //   version-groups.json release order of the games (PokéAPI ids are not chronological)
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cleanFlavorText, describesMove } from '../src/lib/format.ts';
 
 const ENDPOINT = 'https://graphql.pokeapi.co/v1beta2';
 const ENGLISH = 9;
@@ -40,12 +41,7 @@ const query = async text => {
 };
 
 const names = `names(where: {language_id: {_in: [${[ENGLISH, ...languageIds]}]}}) { name language_id }`;
-const english = entry => entry.names.find(n => n.language_id === ENGLISH)?.name;
-const clean = text =>
-  text
-    ?.replace(/[\f\n\r­]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+const english = entry => entry.names.find(n => n.language_id === ENGLISH)?.name.trim();
 
 const { species } = await query(`{
   species: pokemonspecies(order_by: {id: asc}) {
@@ -144,13 +140,16 @@ const pokedex = species.map(entry => {
 });
 
 // The newest games describe moves they dropped as "can't be used"; take the latest real description.
-const UNUSABLE = /can.t be used/i;
+// Some texts are only dashes, or lost the name the game fills in ("[VAR]ā").
+const isDescription = ({ flavor_text }) =>
+  describesMove(flavor_text) && /\w/.test(flavor_text) && !flavor_text.includes('[VAR]');
 const description = entry =>
-  clean(
-    entry.flavor.find(f => !UNUSABLE.test(f.flavor_text))?.flavor_text ??
+  cleanFlavorText(
+    entry.flavor.find(isDescription)?.flavor_text ??
       entry.effect?.texts?.[0]?.short_effect ??
-      entry.effect?.[0]?.short_effect,
-  ) ?? '';
+      entry.effect?.[0]?.short_effect ??
+      '',
+  ).replace(/causes (?:\[VAR[^\]]*\] )?to appear/, 'causes a certain Pokémon to appear');
 
 const moveIndex = moves.map(move => ({
   id: move.id,
@@ -173,7 +172,15 @@ const abilityIndex = abilities.map(ability => ({
 
 // Some items exist again in one game with their own sprite (Legends: Arceus balls "lagreat-ball",
 // Let's Go key items "card-key--letsgo"). They keep the English name, so label the game.
-const EDITIONS = { la: 'Legends: Arceus', letsgo: "Let's Go", galar: 'Galar', pikachu: 'Pikachu', eevee: 'Eevee' };
+const EDITIONS = {
+  held: 'Held item',
+  jacket: 'Jacket',
+  la: 'Legends: Arceus',
+  letsgo: "Let's Go",
+  galar: 'Galar',
+  pikachu: 'Pikachu',
+  eevee: 'Eevee',
+};
 const slugs = new Set(items.map(item => item.name));
 const editionOf = slug => {
   const suffix = slug.split('--')[1];
@@ -185,7 +192,7 @@ const dataDir = new URL('../src/data/', import.meta.url);
 
 // PokéAPI moved prices to a table that covers only a few items so far, so known prices are kept.
 const savedItems = JSON.parse(await readFile(new URL('items.json', dataDir), 'utf8'));
-const savedCosts = new Map(savedItems.map(item => [item.slug, item.cost]));
+const savedCosts = new Map(savedItems.map(item => [item.id, item.cost]));
 
 const seen = new Set();
 const itemIndex = items
@@ -197,14 +204,14 @@ const itemIndex = items
     ...(editionOf(item.name) && { edition: editionOf(item.name) }),
     pocket: item.category.pocket.name,
     category: item.category.name,
-    cost: savedCosts.get(item.name) ?? item.prices[0]?.purchase_price ?? 0,
+    cost: savedCosts.get(item.id) ?? item.prices[0]?.purchase_price ?? 0,
     description: description(item),
   }));
 
 const localized = (entries, ids) => {
   const result = {};
   for (const entry of entries) {
-    const name = ids.map(id => entry.names.find(n => n.language_id === id)?.name).find(Boolean);
+    const name = ids.map(id => entry.names.find(n => n.language_id === id)?.name.trim()).find(Boolean);
     if (name && name !== english(entry)) result[entry.id] = name;
   }
   return result;

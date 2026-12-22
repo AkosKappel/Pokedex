@@ -99,7 +99,7 @@ test('the team builder shows its gaps and adds a suggested Pokémon', async ({ p
   await expect(gaps).toContainText('nobody resists');
   await expect(gaps).toContainText('Ground');
 
-  await page.getByLabel('Generation').selectOption({ label: 'Kanto' });
+  await page.getByLabel('Region').selectOption({ label: 'Kanto' });
   const pick = page.getByRole('list', { name: 'Suggestions' }).getByRole('listitem').first();
   const name = await pick.getByRole('link').innerText();
   await pick.getByRole('button', { name: `Add ${name}` }).click();

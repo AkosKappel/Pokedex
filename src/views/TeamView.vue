@@ -87,7 +87,7 @@
         <div v-if="team.length < TEAM_SIZE && (open.offence.length || open.defence.length)" class="block">
           <h3 id="suggestions-heading">Suggestions</h3>
           <label class="generation">
-            Generation
+            Region
             <select v-model.number="generation" class="field">
               <option :value="0">All regions</option>
               <option v-for="(region, index) in REGIONS" :key="region" :value="index + 1">{{ region }}</option>
@@ -176,7 +176,7 @@
         </div>
       </section>
       <StatusMessage v-else title="Your team is empty">
-        Add a Pokémon on the left, or use “Add to team” on any Pokémon page.
+        Add a Pokémon by name or number, or use “Add to team” on any Pokémon page.
       </StatusMessage>
     </div>
 

@@ -2,7 +2,7 @@
   <div>
     <header class="page-header">
       <h1>Abilities</h1>
-      <p class="lead">{{ results ? `${results.length} abilities` : 'Loading abilities…' }}</p>
+      <p class="lead">{{ results ? pluralize(results.length, 'ability', 'abilities') : 'Loading abilities…' }}</p>
     </header>
 
     <section class="filters" aria-label="Filters">
@@ -52,6 +52,7 @@ import FilterSearch from '@/components/FilterSearch.vue';
 import PaginationNav from '@/components/PaginationNav.vue';
 import StatusMessage from '@/components/StatusMessage.vue';
 import SkeletonBlock from '@/components/SkeletonBlock.vue';
+import { pluralize } from '@/lib/format';
 import { filterAbilities, loadAbilities } from '@/lib/abilities';
 import { pageCount, paginate, REGIONS } from '@/lib/pokedex';
 import { useLanguage } from '@/lib/language';
