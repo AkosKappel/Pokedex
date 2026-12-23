@@ -17,7 +17,7 @@ const pokedex = await data('pokedex');
 const moves = await data('moves');
 const abilities = await data('abilities');
 
-const escape = text => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const escapeHtml = text => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 const render = ({ path, title: name, description, image = `${SITE}og-image.png`, large = true }) => {
   const url = SITE + path;
@@ -26,15 +26,15 @@ const render = ({ path, title: name, description, image = `${SITE}og-image.png`,
     `<link rel="canonical" href="${url}" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:site_name" content="Pokédex" />`,
-    `<meta property="og:title" content="${escape(title)}" />`,
-    `<meta property="og:description" content="${escape(description)}" />`,
+    `<meta property="og:title" content="${escapeHtml(title)}" />`,
+    `<meta property="og:description" content="${escapeHtml(description)}" />`,
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:image" content="${image}" />`,
     `<meta name="twitter:card" content="${large ? 'summary_large_image' : 'summary'}" />`,
   ].join('\n    ');
   return shell
-    .replace(/<title>.*?<\/title>/s, `<title>${escape(title)}</title>`)
-    .replace(/(<meta\s+name="description"\s+content=")[^"]*(")/s, `$1${escape(description)}$2`)
+    .replace(/<title>.*?<\/title>/s, `<title>${escapeHtml(title)}</title>`)
+    .replace(/(<meta\s+name="description"\s+content=")[^"]*(")/s, `$1${escapeHtml(description)}$2`)
     .replace('</head>', `    ${tags}\n  </head>`);
 };
 
