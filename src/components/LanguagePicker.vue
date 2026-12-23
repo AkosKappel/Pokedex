@@ -15,9 +15,9 @@
     </template>
     <fieldset>
       <legend>Pokémon names and descriptions</legend>
-      <label v-for="(info, code) in LANGUAGES" :key="code" class="option">
-        <input type="radio" name="language" :value="code" :checked="code === language" @change="choose(code)" />
-        <span :lang="code">{{ info.label }}</span>
+      <label v-for="(info, option) in LANGUAGES" :key="option" class="option">
+        <input type="radio" name="language" :value="option" :checked="option === language" @change="choose(option)" />
+        <span :lang="option">{{ info.label }}</span>
       </label>
       <p class="hint" role="status">
         {{
@@ -41,10 +41,10 @@ const code = computed(() => language.value.slice(0, 2).toUpperCase());
 
 const failed = ref(false);
 
-const choose = async (code: Language) => {
+const choose = async (option: Language) => {
   failed.value = false;
   try {
-    await setLanguage(code);
+    await setLanguage(option);
     popover.value?.close();
   } catch {
     failed.value = true;

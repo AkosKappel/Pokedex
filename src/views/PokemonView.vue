@@ -298,7 +298,6 @@ const addToTeamAndNotify = () => {
 const forms = computed(() =>
   (details.value?.varieties ?? [])
     .filter(variety => !variety.is_default)
-    .slice(0, 12)
     .map(variety => ({
       id: idFromUrl(variety.pokemon.url),
       name: formName(variety.pokemon.name),

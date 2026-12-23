@@ -222,9 +222,15 @@ const { data, failed, reload } = useDataChunk(async () => {
 
 // The URL is the source of truth, so a team can be shared; the last team is remembered for next time.
 const slots = computed(() => parseTeam(route.query));
-const saved = readTeam();
-if (!route.query.ids && saved.length) router.replace({ query: teamQuery(saved) });
-watch(slots, saveTeam);
+// Also when already on this page: the menu link to it has no team in its address.
+watch(
+  () => route.query.ids,
+  ids => {
+    const saved = readTeam();
+    if (route.name === 'team' && !ids && saved.length) router.replace({ query: teamQuery(saved) });
+  },
+  { immediate: true },
+);
 
 const abilitiesOf = (id: number) =>
   (data.value?.bySpecies[id - 1] ?? []).flatMap(ability => data.value?.abilities.get(ability) ?? []);
@@ -241,7 +247,10 @@ const team = computed(() =>
   })),
 );
 const places = computed(() => Array.from({ length: TEAM_SIZE }, (_, index) => team.value[index]));
-const setSlots = (next: Slot[]) => router.replace({ query: teamQuery(next) });
+const setSlots = (next: Slot[]) => {
+  saveTeam(next);
+  router.replace({ query: teamQuery(next) });
+};
 const remove = (index: number) => setSlots(slots.value.filter((_, i) => i !== index));
 const change = (index: number, changes: Partial<Slot>) =>
   setSlots(slots.value.map((slot, i) => (i === index ? { ...slot, ...changes } : slot)));

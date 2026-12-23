@@ -72,7 +72,12 @@ export type LocalNames = Record<number, string>;
 export const findExact = (query: string, localNames: LocalNames = {}): Species | undefined => {
   const number = query.trim().replace(/^#/, '');
   if (/^\d+$/.test(number)) return findById(Number(number));
-  return POKEDEX.find(species => isExactMatch(query, species.name, localNames[species.id]));
+  // As written first: without its marks, ガラガラ (Marowak) reads the same as カラカラ (Cubone).
+  const written = query.trim().normalize();
+  return (
+    POKEDEX.find(species => localNames[species.id]?.normalize() === written) ??
+    POKEDEX.find(species => isExactMatch(query, species.name, localNames[species.id]))
+  );
 };
 
 export interface Filters {

@@ -3,7 +3,6 @@
     class="theme-toggle"
     type="button"
     :aria-label="dark ? 'Switch to light theme' : 'Switch to dark theme'"
-    :aria-pressed="dark"
     @click="toggle"
   >
     <svg v-if="dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">

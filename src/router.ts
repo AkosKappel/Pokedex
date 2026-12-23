@@ -83,9 +83,16 @@ const router = createRouter({
 });
 
 // Not a beforeEnter guard: those are skipped when only the id changes, from one move to another.
-router.beforeEach(async to => {
+router.beforeEach(async (to, from) => {
   if (!to.meta.describe) return;
-  const meta = await to.meta.describe(Number(to.params.id));
+  let meta: PageMeta | undefined;
+  try {
+    meta = await to.meta.describe(Number(to.params.id));
+  } catch (error) {
+    // Later navigations reload (see onError); the first page shows that its data did not load.
+    if (from.matched.length) throw error;
+    return;
+  }
   if (!meta) return { name: 'not-found', params: { pathMatch: to.path.slice(1).split('/') }, replace: true };
   Object.assign(to.meta, meta);
 });

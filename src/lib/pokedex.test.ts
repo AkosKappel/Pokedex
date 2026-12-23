@@ -19,6 +19,12 @@ describe('findExact', () => {
     expect(findExact(query)?.name).toBe(name);
   });
 
+  it('tells apart Japanese names that differ only in their marks', () => {
+    const names = { 104: 'カラカラ', 105: 'ガラガラ' };
+    expect(findExact('ガラガラ', names)?.name).toBe('Marowak');
+    expect(findExact('カラカラ', names)?.name).toBe('Cubone');
+  });
+
   it('returns nothing for partial names and unknown numbers', () => {
     expect(findExact('pika')).toBeUndefined();
     expect(findExact('99999')).toBeUndefined();

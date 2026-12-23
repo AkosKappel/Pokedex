@@ -16,7 +16,7 @@
       @load="loaded = true"
       @error="onError"
     />
-    <svg v-else viewBox="0 0 100 100" role="img" :aria-label="`${alt} (artwork not available)`">
+    <svg v-else viewBox="0 0 100 100" role="img" :aria-hidden="!alt" :aria-label="`${alt} (artwork not available)`">
       <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="6" />
       <path d="M4 50h32M64 50h32" stroke="currentColor" stroke-width="6" />
       <circle cx="50" cy="50" r="12" fill="none" stroke="currentColor" stroke-width="6" />

@@ -152,3 +152,31 @@ test('Pokémon data can be shown in Japanese', async ({ page, checkA11y }) => {
   await expect(page).toHaveURL(/\/pokemon\/1$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('フシギダネ');
 });
+
+test('the menu link to the team builder keeps the team, and clearing it does not bring it back', async ({ page }) => {
+  await page.goto('team?ids=6,9,3');
+  await page.getByRole('button', { name: 'Remove Venusaur' }).click();
+  await expect(page).toHaveURL(/ids=6,9$/);
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Team' }).click();
+  await expect(page).toHaveURL(/ids=6,9$/);
+
+  await page.getByRole('button', { name: 'Clear team' }).click();
+  await expect(page.getByRole('heading', { name: 'Your team is empty' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Your team is empty' })).toBeVisible();
+});
+
+for (const [name, path, heading] of [
+  ['abilities', 'abilities/9/', 'Static'],
+  ['moves', 'moves/85/', 'Thunderbolt'],
+]) {
+  test(`a first visit without the ${name} data says so and can be retried`, async ({ page }) => {
+    const data = new RegExp(`assets/${name}-.*\\.js`);
+    await page.route(data, route => route.abort());
+    await page.goto(path);
+    await expect(page.getByRole('heading', { name: /did not load/ })).toBeVisible();
+    await page.unroute(data);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+  });
+}

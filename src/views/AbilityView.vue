@@ -32,10 +32,13 @@
       </section>
     </template>
   </article>
+  <StatusMessage v-else-if="loadFailed" title="Abilities did not load" :retry="loadIndex">
+    Check your connection and try again.
+  </StatusMessage>
 </template>
 
 <script setup lang="ts">
-import { computed, shallowRef, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import PokemonCard from '@/components/PokemonCard.vue';
 import StatusMessage from '@/components/StatusMessage.vue';
 import SkeletonCards from '@/components/SkeletonCards.vue';
@@ -50,13 +53,19 @@ const props = defineProps<{ id: number }>();
 const { language, lang, abilityName } = useLanguage();
 
 const ability = shallowRef<Ability>();
+const loadFailed = ref(false);
+const loadIndex = async () => {
+  loadFailed.value = false;
+  try {
+    ability.value = (await loadAbilities()).find(a => a.id === props.id);
+  } catch {
+    loadFailed.value = true;
+  }
+};
+
 const { details, error, load } = useDetails(() => props.id, getAbility);
 
-watch(
-  () => props.id,
-  async id => (ability.value = (await loadAbilities()).find(a => a.id === id)),
-  { immediate: true },
-);
+watch(() => props.id, loadIndex, { immediate: true });
 
 const description = computed(() => {
   const text = details.value && pickText(details.value.flavor_text_entries, language.value);

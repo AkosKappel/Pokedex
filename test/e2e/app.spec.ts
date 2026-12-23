@@ -254,3 +254,20 @@ test('favorites can be filtered, sorted, shared, exported and imported', async (
   await page.getByRole('link', { name: 'Show my favorites' }).click();
   await expect(page.getByRole('heading', { level: 3 })).toHaveCount(5);
 });
+
+test('a page change moves the focus to the new heading', async ({ page }) => {
+  await page.goto('pokemon');
+  await page.getByRole('link', { name: 'Bulbasaur' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Bulbasaur' })).toBeFocused();
+});
+
+test('changing the quiz region after a correct answer keeps the streak', async ({ page }) => {
+  await page.addInitScript(() => (Math.random = () => 0));
+  await page.goto('quiz');
+  await page.getByLabel('Your guess').fill('bulbasaur');
+  await page.getByRole('button', { name: 'Guess' }).click();
+  await page.getByLabel('Pokémon from').selectOption('Johto');
+  await expect(page.getByRole('definition').first()).toHaveText('1');
+  await page.getByLabel('Pokémon from').selectOption('Kanto');
+  await expect(page.getByRole('definition').first()).toHaveText('0');
+});

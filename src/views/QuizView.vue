@@ -31,7 +31,7 @@
 
         <label class="region">
           Pokémon from
-          <select v-model.number="generation" class="field" @change="next(false)">
+          <select v-model.number="generation" class="field" @change="next(won)">
             <option :value="0">All regions</option>
             <option v-for="(region, index) in REGIONS" :key="region" :value="index + 1">{{ region }}</option>
           </select>
@@ -60,7 +60,7 @@
         </form>
 
         <div v-else class="result">
-          <p class="verdict">
+          <p id="quiz-verdict" class="verdict">
             <template v-if="won"
               >Correct, it's <span :lang="lang">{{ speciesName(current) }}</span>!</template
             >
@@ -69,7 +69,15 @@
             >
           </p>
           <div class="result-actions">
-            <button ref="nextButton" type="button" class="button primary" @click="next(won)">Next Pokémon</button>
+            <button
+              ref="nextButton"
+              type="button"
+              class="button primary"
+              aria-describedby="quiz-verdict"
+              @click="next(won)"
+            >
+              Next Pokémon
+            </button>
             <RouterLink :to="{ name: 'pokemon', params: { id: current.id } }" class="button">
               See <span :lang="lang">{{ speciesName(current) }}</span>
             </RouterLink>
