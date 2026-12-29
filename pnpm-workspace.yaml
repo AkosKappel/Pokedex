@@ -1,0 +1,6 @@
+# workbox-build, js-beautify (through @vue/test-utils) and typescript-eslint still ask for versions
+# with open advisories. They only run in development and at build time. Remove each line once they
+# ask for the patched versions.
+overrides:
+  glob: ^14.0.6
+  'minimatch@10': ^11.0.8
