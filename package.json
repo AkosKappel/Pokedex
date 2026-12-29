@@ -22,7 +22,7 @@
     "data:details": "node scripts/save-details.js"
   },
   "dependencies": {
-    "@fontsource-variable/rubik": "^5.3.1",
+    "@fontsource-variable/rubik": "^6.0.0",
     "vue": "^3.5.48",
     "vue-router": "^5.7.7"
   },
