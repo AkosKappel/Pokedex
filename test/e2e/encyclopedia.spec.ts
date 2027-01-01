@@ -69,6 +69,19 @@ test('items open in a dialog that is part of the URL', async ({ page, checkA11y 
 
   await page.goto('items?item=master-ball');
   await expect(page.getByRole('dialog', { name: 'Master Ball' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/items$/);
+});
+
+test('one Back press leaves the items after closing one', async ({ page }) => {
+  await page.goto('about');
+  await page.goto('items?pocket=pokeballs');
+  await page.getByRole('link', { name: 'Master Ball' }).click();
+  await expect(page.getByRole('dialog', { name: 'Master Ball' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page).not.toHaveURL(/item=/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/about$/);
 });
 
 test('the team builder finds shared weaknesses and remembers the team', async ({ page, checkA11y }) => {

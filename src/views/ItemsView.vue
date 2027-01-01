@@ -133,7 +133,11 @@ watch(selected, async item => {
 });
 
 const closeDialog = () => {
-  if (route.query.item) router.replace({ query: { ...route.query, item: undefined } });
+  if (!route.query.item) return;
+  const list = router.resolve({ query: { ...route.query, item: undefined } });
+  // Opened from the list, so go back to it: replacing would leave the list in the history twice.
+  if (history.state?.back === list.fullPath) router.back();
+  else router.replace(list);
 };
 
 // A click on the dialog element itself (not its content) is a click on the backdrop.
