@@ -52,9 +52,11 @@ export default defineConfig({
             urlPattern: ({ url }) => ['https://wsrv.nl', 'https://cdn.jsdelivr.net'].includes(url.origin),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'artwork',
+              cacheName: 'images',
               expiration: { maxEntries: 800, maxAgeSeconds: MONTH },
-              cacheableResponse: { statuses: [0, 200] },
+              // Without CORS a failed image looks like a good one (status 0) and would be kept too.
+              fetchOptions: { mode: 'cors', credentials: 'omit' },
+              cacheableResponse: { statuses: [200] },
             },
           },
         ],
