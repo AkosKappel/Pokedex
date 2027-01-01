@@ -179,6 +179,34 @@ test('the menu link to the team builder keeps the team, and clearing it does not
   await expect(page.getByRole('heading', { name: 'Your team is empty' })).toBeVisible();
 });
 
+test('going back to the team shows a Pokémon added in the meantime', async ({ page }) => {
+  await page.goto('team');
+  await page.getByLabel('Add a Pokémon').fill('Charizard');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page).toHaveURL(/ids=6$/);
+
+  await page.getByRole('link', { name: 'Charizard' }).first().click();
+  await expect(page).toHaveURL(/\/pokemon\/6$/);
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/\/pokemon\/7$/);
+  await page.getByRole('button', { name: 'Add to team' }).click();
+  await page.goBack();
+  await page.goBack();
+  await expect(page).toHaveURL(/ids=6,7$/);
+});
+
+test('a shared team link shows that team, not the saved one', async ({ page }) => {
+  await page.goto('team?ids=6');
+  await page.getByLabel('Add a Pokémon').fill('Blastoise');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.goto('team?ids=25,26');
+  await page.getByRole('link', { name: 'Pikachu' }).first().click();
+  await expect(page).toHaveURL(/\/pokemon\/25$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/ids=25,26$/);
+  await expect(page.getByRole('button', { name: 'Remove Raichu' })).toBeVisible();
+});
+
 for (const [name, path, heading] of [
   ['abilities', 'abilities/9/', 'Static'],
   ['moves', 'moves/85/', 'Thunderbolt'],

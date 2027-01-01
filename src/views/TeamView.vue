@@ -222,12 +222,16 @@ const { data, failed, reload } = useDataChunk(async () => {
 
 // The URL is the source of truth, so a team can be shared; the last team is remembered for next time.
 const slots = computed(() => parseTeam(route.query));
-// Also when already on this page: the menu link to it has no team in its address.
+// `ownTeam` marks the history entry as the visitor's own team, in contrast to a link somebody shared.
+const showOwnTeam = (next: Slot[]) => router.replace({ query: teamQuery(next), state: { ownTeam: true } });
+// Also when already on this page: the menu link to it has no team in its address. And going back to
+// the own team shows the saved one, which "Add to team" may have changed since.
 watch(
-  () => route.query.ids,
-  ids => {
+  () => route.query,
+  () => {
+    if (route.name !== 'team' || (route.query.ids && !history.state?.ownTeam)) return;
     const saved = readTeam();
-    if (route.name === 'team' && !ids && saved.length) router.replace({ query: teamQuery(saved) });
+    if (JSON.stringify(teamQuery(saved)) !== JSON.stringify(teamQuery(slots.value))) showOwnTeam(saved);
   },
   { immediate: true },
 );
@@ -249,7 +253,7 @@ const team = computed(() =>
 const places = computed(() => Array.from({ length: TEAM_SIZE }, (_, index) => team.value[index]));
 const setSlots = (next: Slot[]) => {
   saveTeam(next);
-  router.replace({ query: teamQuery(next) });
+  showOwnTeam(next);
 };
 const remove = (index: number) => setSlots(slots.value.filter((_, i) => i !== index));
 const change = (index: number, changes: Partial<Slot>) =>
