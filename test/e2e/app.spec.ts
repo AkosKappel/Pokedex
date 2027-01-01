@@ -60,6 +60,15 @@ test('previous and next links and arrow keys step through the Pokédex', async (
   await expect(page).toHaveURL(/\/pokemon\/26$/);
 });
 
+test('stopping a cry that is still loading shows no error', async ({ page }) => {
+  await page.route('**/*.ogg', () => {}); // never answered
+  await page.goto('pokemon/25');
+  await page.getByRole('button', { name: 'Play cry' }).click();
+  await page.getByRole('button', { name: 'Stop cry' }).click();
+  await expect(page.getByRole('button', { name: 'Play cry' })).toBeVisible();
+  await expect(page.getByText('This browser cannot play the cry')).toBeHidden();
+});
+
 test('a failed request shows a retry button', async ({ page }) => {
   await page.goto('pokemon/26');
   await expect(page.getByRole('heading', { name: 'The details did not load' })).toBeVisible();

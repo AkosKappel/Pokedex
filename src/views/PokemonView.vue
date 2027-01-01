@@ -243,11 +243,13 @@ const stopCry = () => {
 const toggleCry = () => {
   const url = pokemon.value?.cries.latest;
   if (playing.value || !url) return stopCry();
-  cry = new Audio(url);
+  const started = (cry = new Audio(url));
   cry.volume = CRY_VOLUME;
   cry.addEventListener('ended', stopCry);
   playing.value = true;
   cry.play().catch(() => {
+    // Stopping a cry that is still loading also ends up here, but is not a failure.
+    if (cry !== started) return;
     stopCry();
     notice.value = 'This browser cannot play the cry (OGG audio).';
   });
